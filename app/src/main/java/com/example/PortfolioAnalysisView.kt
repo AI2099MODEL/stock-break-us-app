@@ -485,23 +485,41 @@ fun PortfolioAnalysisView(modifier: Modifier = Modifier) {
             )
         }
 
-        // SEC / FINRA US Regulatory Disclaimer Box (Shown at bottom of both tabs)
+        // SEC / FINRA US Regulatory Disclaimer Box (Shown at bottom of analysis page)
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 2.dp, vertical = 6.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
             border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(10.dp)
         ) {
-            Text(
-                text = "SEC / FINRA Disclaimer: Pursuant to U.S. SEC and FINRA policy guidelines, all portfolio analysis, trade recommendations, automated/virtual trades, strategies, and content displayed here are strictly for educational and informational purposes only. Not a SEC-registered investment advisor or broker-dealer. Paper trading / virtual trading involves no real financial risk, but actual trading of U.S. equities and options involves substantial risk of loss. Please consult a qualified financial advisor before making any investment decisions.",
-                fontSize = 9.5.sp,
-                color = Color(0xFF64748B),
-                lineHeight = 13.sp,
-                modifier = Modifier.padding(10.dp),
-                textAlign = TextAlign.Center
-            )
+            Column(modifier = Modifier.padding(12.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Gavel,
+                        contentDescription = "Disclaimer",
+                        tint = Color(0xFF475569),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "SEC & FINRA Regulatory Disclaimer",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF334155)
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Pursuant to U.S. SEC and FINRA regulatory policies, all portfolio analytics, stock valuation metrics, automated signals, virtual trades, and content displayed in StockBreak US are provided strictly for educational and informational paper-trading purposes only. This application is not a registered investment advisor or SEC broker-dealer. Paper trading / virtual trading involves no monetary risk, but actual trading of U.S. equities and options involves substantial risk of loss. Always consult a licensed financial advisor before making investment decisions.",
+                    fontSize = 9.5.sp,
+                    color = Color(0xFF64748B),
+                    lineHeight = 13.5.sp
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(20.dp))

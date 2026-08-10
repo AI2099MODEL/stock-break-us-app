@@ -618,7 +618,7 @@ fun AppTopNavigation(currentScreen: Screen, onScreenSelected: (Screen) -> Unit) 
         )
     ) {
         Surface(
-            color = TopNavLightBg,
+            color = Color(0xFFF8FAFC),
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
             modifier = Modifier
@@ -627,18 +627,18 @@ fun AppTopNavigation(currentScreen: Screen, onScreenSelected: (Screen) -> Unit) 
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AsyncImage(
-                    model = "https://images.unsplash.com/photo-1534430480872-3498386e7856?q=80&w=2000&auto=format&fit=crop",
+                    model = "https://images.unsplash.com/photo-1508433957232-3107f5fd5995?q=80&w=2000&auto=format&fit=crop",
                     contentDescription = null,
                     modifier = Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop,
-                    alpha = 0.20f
+                    alpha = 0.30f
                 )
                 Image(
                     painter = painterResource(id = R.drawable.ic_usa_menu_bg),
                     contentDescription = null,
                     modifier = Modifier.matchParentSize(),
                     contentScale = ContentScale.FillBounds,
-                    alpha = 0.35f
+                    alpha = 0.45f
                 )
                 Row(
                     modifier = Modifier.fillMaxSize(),
