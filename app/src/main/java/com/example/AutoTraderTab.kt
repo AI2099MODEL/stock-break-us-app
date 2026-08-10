@@ -274,7 +274,34 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                 item {
                     Spacer(modifier = Modifier.height(4.dp))
                     Card(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color(0xFF475569))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Automated Market Close Protocol (3:15 PM - 4:00 PM EST)",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF1E293B)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "• Last 45 Mins (3:15 PM): Books options in profit & shifts scanner capital into BTST equity stocks (no new option entries).\n• Last 5 Mins (3:55 PM): Auto closes ALL remaining option positions to eliminate overnight option decay risk.",
+                                fontSize = 9.5.sp,
+                                color = Color(0xFF64748B),
+                                lineHeight = 13.5.sp
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.White),
                         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                         shape = RoundedCornerShape(8.dp)

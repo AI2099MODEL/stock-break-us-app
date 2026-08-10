@@ -84,8 +84,8 @@ object MarketEngine {
     suspend fun runEngineCycle(context: Context) = withContext(Dispatchers.IO) {
         val db = MyApplication.database
         
-        // Timezone conversion for Eastern Standard Time (EST)
-        val cal = Calendar.getInstance(TimeZone.getTimeZone("GMT+05:30"))
+        // Timezone conversion for Eastern Standard Time (EST - America/New_York)
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("America/New_York"))
         val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
         val hour = cal.get(Calendar.HOUR_OF_DAY)
         val minute = cal.get(Calendar.MINUTE)
@@ -95,12 +95,17 @@ object MarketEngine {
         val isHoliday = MarketUtils.isMarketHoliday(cal)
         val isMarketHours = isSimulationMode.value || (isWeekday && !isHoliday && (timeInMinutes in 570..960)) // 9:30 AM - 4:00 PM EST
 
+        // Market Close Prep Windows: Last 45 mins (3:15 PM - 4:00 PM) & Last 5 mins (3:55 PM - 4:00 PM)
+        val isLast45Mins = (timeInMinutes in 915..960)
+        val isLast5Mins = (timeInMinutes in 955..960)
+
         if (!isMarketHours) {
             // Market is closed. Do not update prices or trade. Keep CMP static at last close.
             return@withContext
         }
 
-        addLog("Cycle active. Time: EST ${String.format("%02d:%02d", hour, minute)}. Active trades check...")
+        val windowTag = if (isLast5Mins) " [FINAL 5-MIN OPTION CLOSE WINDOW]" else if (isLast45Mins) " [LAST 45-MIN BTST SHIFT WINDOW]" else ""
+        addLog("Cycle active$windowTag. Time: EST ${String.format("%02d:%02d", hour, minute)}. Active trades check...")
 
         // 1. Update prices of existing ACTIVE trades
         val activeTrades = db.virtualTradeDao().getActiveTrades()
@@ -256,6 +261,29 @@ object MarketEngine {
 
                         updatedTrade = updatedTrade.copy(stopLoss = activeStopLoss)
 
+                        // Special Market Close Prep Rules (Last 45 mins: book options in profit; Last 5 mins: close ALL options)
+                        if (isOptionTrade && trade.status == "ACTIVE") {
+                            if (isLast5Mins) {
+                                updatedTrade = updatedTrade.copy(
+                                    status = "SQUARED_OFF",
+                                    exitPrice = currentPrice,
+                                    exitTime = System.currentTimeMillis()
+                                )
+                                db.virtualTradeDao().updateTrade(updatedTrade)
+                                addLog("⏰ Final 5-Min Market Close Rule: Auto squared off Option on ${trade.ticker} at $${String.format("%.2f", currentPrice)} (Net P&L: $${String.format("%.2f", netProfitAmt)} USD) to eliminate overnight decay risk.")
+                                return@async
+                            } else if (isLast45Mins && netProfitAmt > 0.0) {
+                                updatedTrade = updatedTrade.copy(
+                                    status = "PROFIT_BOOKED",
+                                    exitPrice = currentPrice,
+                                    exitTime = System.currentTimeMillis()
+                                )
+                                db.virtualTradeDao().updateTrade(updatedTrade)
+                                addLog("💰 45-Min Market Close Rule: Booked Option Profit on ${trade.ticker} at +${String.format("%.2f", profitPct)}% (+$${String.format("%.2f", netProfitAmt)} USD net). Moving capital over to BTST Equity.")
+                                return@async
+                            }
+                        }
+
                         // Check Exit Conditions (BTST: next-day morning sale at 0.5%-1.0% minimum target; Intraday: standard target)
                         val targetReached = if (trade.isBtst) {
                             profitPct >= 0.50 // BTST minimum next-day target reached (+0.5% to +1.0%)
@@ -361,7 +389,7 @@ object MarketEngine {
 
         // 3. Scan for breakouts and add trades if we have open slots and risk cap is not hit
         val currentActive = db.virtualTradeDao().getActiveTrades()
-        val canEnter = !isDailyRiskCapHit && currentActive.size < MAX_CONCURRENT_TRADES && (timeInMinutes < 15 * 60 || isSimulationMode.value)
+        val canEnter = !isDailyRiskCapHit && currentActive.size < MAX_CONCURRENT_TRADES && (timeInMinutes < 958 || isSimulationMode.value)
 
         
         if (canEnter) {
@@ -448,7 +476,9 @@ object MarketEngine {
                         val w = rawWeightsTarget.getOrElse(absoluteIndex) { 1.0 / totalTargetTrades } / totalWeightTarget
                         val allocated = TOTAL_INVESTED_CAPITAL * w
 
-                        val isOptionTrade = candidate.score >= 75 || candidate.ticker in listOf("SPY", "QQQ", "DIA", "IWM")
+                        // In the last 45 minutes before market close (3:15 PM - 4:00 PM EST), do NOT buy new options; force BTST Equity trades only
+                        val isOptionTrade = if (isLast45Mins) false else (candidate.score >= 75 || candidate.ticker in listOf("SPY", "QQQ", "DIA", "IWM"))
+                        val isBtstTrade = candidate.isBtst || isDailyTargetAchieved || isLast45Mins
 
                         // Dynamic CE vs PE decision based on backend market sentiment + stock momentum
                         val chooseCall = if (isMarketBullish) {
@@ -460,13 +490,11 @@ object MarketEngine {
                         val instrumentLabel = if (isOptionTrade) {
                             if (chooseCall) "Call Option (CE)" else "Put Option (PE)"
                         } else {
-                            if (chooseCall) "Equity Shares (Long)" else "Equity Shares (Short)"
+                            if (chooseCall) "BTST Equity (Long)" else "BTST Equity (Short)"
                         }
                         
                         val tradeName = "${candidate.name} ($instrumentLabel)"
                         val isPutOptionTrade = instrumentLabel.contains("Put")
-
-                        val isBtstTrade = candidate.isBtst || isDailyTargetAchieved
 
                         // Target prices (+1.0% for BTST / +3.5% equity / +8.0% option underlying) and tight SL (-0.6% BTST / -1.2% equity / -1.5% option underlying)
                         val targetPrice = if (isBtstTrade) {
@@ -508,7 +536,7 @@ object MarketEngine {
                         )
                         db.virtualTradeDao().insertTrade(trade)
                         val directionReason = if (chooseCall) "Bullish Sentiment -> Call (CE)" else "Bearish Sentiment / Hedge -> Put (PE)"
-                        val btstTag = if (isDailyTargetAchieved) " [🎯 Target Met -> 30K BTST 0.5-1.0% Next-Day Mode]" else if (candidate.isBtst) " [BTST 0.5-1.0% Target]" else ""
+                        val btstTag = if (isLast45Mins) " [🌙 Last 45-Min Shift -> BTST Equity Mode (No Options)]" else if (isDailyTargetAchieved) " [🎯 Target Met -> 30K BTST 0.5-1.0% Next-Day Mode]" else if (candidate.isBtst) " [BTST 0.5-1.0% Target]" else ""
                         addLog("🚀 High-Conviction Entry: $instrumentLabel for ${candidate.ticker} (Score: ${candidate.score}, $directionReason)$btstTag at $${String.format("%.2f", candidate.price)} ($${String.format("%,.0f", allocated)} position)")
                     }
                 }
