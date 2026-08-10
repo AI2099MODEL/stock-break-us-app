@@ -221,28 +221,33 @@ object MarketEngine {
             }.awaitAll()
         }
 
-        // 2. Square-off check at 3:15 PM EST
+        // 2. Square-off check at 3:15 PM EST (Extend to BTST: carry BTST overnight if profit < 1.5%, or sell in intraday if good profit >= 1.5%)
         val isSquareOffTime = (timeInMinutes in 945..960)
         if (isSquareOffTime && isWeekday && !isHoliday) {
             val remaining = db.virtualTradeDao().getActiveTrades()
             if (remaining.isNotEmpty()) {
-                addLog("⏰ Auto Square-off Time Triggered: Squaring off all ${remaining.size} active trades...")
+                addLog("⏰ Auto Square-off Time Triggered (3:15 PM): Processing active trades...")
                 remaining.forEach { trade ->
                     val profitPct = ((trade.currentPrice - trade.entryPrice) / trade.entryPrice) * 100.0
-                    val shares = ALLOCATION_PER_TRADE / trade.entryPrice
-                    val profitAmt = (trade.currentPrice - trade.entryPrice) * shares
-                    val squared = trade.copy(
-                        status = "SQUARED_OFF",
-                        exitPrice = trade.currentPrice,
-                        exitTime = System.currentTimeMillis(),
-                        profitPercent = profitPct,
-                        profitAmount = profitAmt
-                    )
-                    db.virtualTradeDao().updateTrade(squared)
-                    addLog("⏹️ Squared Off ${trade.ticker} at $${String.format("%.2f", trade.currentPrice)} (${String.format("%.2f", profitAmt)} USD)")
+                    val profitAmt = trade.allocatedAmount * (profitPct / 100.0)
+                    
+                    if (trade.isBtst && profitPct < 1.5) {
+                        addLog("🌙 Carrying BTST trade on ${trade.ticker} overnight into next session for gap-up continuation (Current P&L: +${String.format("%.2f", profitPct)}%)")
+                    } else {
+                        val actionLabel = if (trade.isBtst) "BTST Profit Booked Intraday" else "Squared Off"
+                        val squared = trade.copy(
+                            status = "SQUARED_OFF",
+                            exitPrice = trade.currentPrice,
+                            exitTime = System.currentTimeMillis(),
+                            profitPercent = profitPct,
+                            profitAmount = profitAmt
+                        )
+                        db.virtualTradeDao().updateTrade(squared)
+                        addLog("⏹️ $actionLabel ${trade.ticker} at $${String.format("%.2f", trade.currentPrice)} (+${String.format("%.2f", profitAmt)} USD)")
+                    }
                 }
                 
-                // Save profit log for today
+                // Save profit log for today if any closed
                 logDailyProfit(db)
             }
         }
@@ -366,7 +371,8 @@ object MarketEngine {
                             profitPercent = 0.0,
                             profitAmount = 0.0,
                             isPartialBooked = false,
-                            allocatedAmount = allocated
+                            allocatedAmount = allocated,
+                            isBtst = candidate.isBtst
                         )
                         db.virtualTradeDao().insertTrade(trade)
                         addLog("🚀 Intelligently entered $instrumentLabel for ${candidate.ticker} (Score: ${candidate.score}) at $${String.format("%.2f", candidate.price)} ($${String.format("%,.0f", allocated)} intelligent allocation)")
