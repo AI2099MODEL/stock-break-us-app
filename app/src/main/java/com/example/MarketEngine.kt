@@ -11,9 +11,9 @@ import kotlin.math.max
 object MarketEngine {
     private const val TAG = "MarketEngine"
     const val MAX_CONCURRENT_TRADES = 4
-    const val TOTAL_PORTFOLIO_CAPITAL = 1000.0 // $1,000 USD Total Budget
+    const val TOTAL_PORTFOLIO_CAPITAL = 10000.0 // $10,000 USD Total Budget
     const val INVESTED_RATIO = 1.0 // Invest 100% of budget across active trades
-    const val ALLOCATION_PER_TRADE = (TOTAL_PORTFOLIO_CAPITAL * INVESTED_RATIO) / MAX_CONCURRENT_TRADES // $250 per trade
+    const val ALLOCATION_PER_TRADE = (TOTAL_PORTFOLIO_CAPITAL * INVESTED_RATIO) / MAX_CONCURRENT_TRADES // $2,500 per trade
 
     private val job = SupervisorJob()
     private val scope = CoroutineScope(Dispatchers.Default + job)
@@ -310,7 +310,7 @@ object MarketEngine {
                     addLog("Background Scanner updated ${dbBreakouts.size} stocks in the Breakouts list.")
                 }
 
-                // Automatically enter virtual trades distributed across shares and options from $1,000 total budget ($250 per trade across 4 slots)
+                // Automatically enter virtual trades distributed across shares and options from $10,000 total budget ($2,500 per trade across 4 slots)
                 if (breakoutCandidates.isNotEmpty() && emptySlots > 0) {
                     val tickersAlreadyActive = currentActive.map { it.ticker }.toSet()
                     val eligibleCandidates = breakoutCandidates.filter { !tickersAlreadyActive.contains(it.ticker) }.take(emptySlots)
@@ -343,7 +343,7 @@ object MarketEngine {
                             isPartialBooked = false
                         )
                         db.virtualTradeDao().insertTrade(trade)
-                        addLog("🚀 Auto-entered $instrumentLabel for ${candidate.ticker} at $${String.format("%.2f", candidate.price)} ($250 budget)")
+                        addLog("🚀 Auto-entered $instrumentLabel for ${candidate.ticker} at $${String.format("%.2f", candidate.price)} ($2,500 budget)")
                     }
                 }
                 
