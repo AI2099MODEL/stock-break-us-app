@@ -419,12 +419,14 @@ object MarketEngine {
                 // 1. Evaluate Backend Market Sentiment from S&P 500 (^GSPC) & Nasdaq (^IXIC)
                 val spyRes = try { YahooRetrofit.service.getChart("^GSPC", "1d", "1m") } catch (e: Exception) { null }
                 val spyPrice = spyRes?.chart?.result?.firstOrNull()?.meta?.regularMarketPrice ?: 5400.0
-                val spyPrevClose = spyRes?.chart?.result?.firstOrNull()?.meta?.previousClose ?: spyPrice
+                val spyMeta = spyRes?.chart?.result?.firstOrNull()?.meta
+                val spyPrevClose = spyMeta?.effectivePreviousClose ?: spyMeta?.chartPreviousClose ?: spyMeta?.regularMarketPreviousClose ?: spyMeta?.previousClose ?: spyPrice
                 val spyChangePct = if (spyPrevClose > 0) ((spyPrice - spyPrevClose) / spyPrevClose) * 100.0 else 0.0
 
                 val nasdaqRes = try { YahooRetrofit.service.getChart("^IXIC", "1d", "1m") } catch (e: Exception) { null }
                 val nasdaqPrice = nasdaqRes?.chart?.result?.firstOrNull()?.meta?.regularMarketPrice ?: 17000.0
-                val nasdaqPrevClose = nasdaqRes?.chart?.result?.firstOrNull()?.meta?.previousClose ?: nasdaqPrice
+                val nasdaqMeta = nasdaqRes?.chart?.result?.firstOrNull()?.meta
+                val nasdaqPrevClose = nasdaqMeta?.effectivePreviousClose ?: nasdaqMeta?.chartPreviousClose ?: nasdaqMeta?.regularMarketPreviousClose ?: nasdaqMeta?.previousClose ?: nasdaqPrice
                 val nasdaqChangePct = if (nasdaqPrevClose > 0) ((nasdaqPrice - nasdaqPrevClose) / nasdaqPrevClose) * 100.0 else 0.0
 
                 val marketSentimentScore = (spyChangePct + nasdaqChangePct) / 2.0

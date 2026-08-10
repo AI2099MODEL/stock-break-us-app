@@ -38,7 +38,7 @@ data class ChartMeta(
     val longName: String? = null
 ) {
     val effectivePreviousClose: Double?
-        get() = previousClose ?: chartPreviousClose ?: regularMarketPreviousClose
+        get() = chartPreviousClose ?: regularMarketPreviousClose ?: previousClose
 }
 
 @JsonClass(generateAdapter = true)

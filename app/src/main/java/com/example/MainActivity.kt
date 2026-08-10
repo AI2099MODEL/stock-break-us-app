@@ -351,13 +351,13 @@ fun TopScrollingTickerBanner() {
                     text = "Daily P&L: $autoTraderPnlFormatted (${activeTrades.size} Active)",
                     isUp = totalAutoTraderPnl >= 0.0
                 )
-                TickerItem(tag = "SP500", text = "Bullish Momentum Above 24,800", isUp = true)
-                TickerItem(tag = "AAPL", text = "Q1 Revenue up +11.5% YoY • Strong Buy Signal", isUp = true)
-                TickerItem(tag = "MSFT", text = "Breakout Score 82.5/100 • AI Growth Surge", isUp = true)
-                TickerItem(tag = "BANKSP500", text = "Key Support Level 51,200", isUp = false)
+                TickerItem(tag = "SP500", text = "S&P 500 Index Trading Near Historic Highs", isUp = true)
+                TickerItem(tag = "AAPL", text = "AAPL Tech Signal: EMA 20/50 Crossover", isUp = true)
+                TickerItem(tag = "MSFT", text = "MSFT RSI Neutral-Bullish • Cloud Momentum", isUp = true)
+                TickerItem(tag = "XLF", text = "Financial Sector ETF (XLF) Holding Support", isUp = true)
                 TickerItem(tag = "DISCLAIMER", text = "Educational & Informational Purpose Only • SEC/FINRA Compliant Educational Notice", isUp = null)
-                TickerItem(tag = "JPM", text = "Ex-Dividend Date Approaching", isUp = true)
-                TickerItem(tag = "NVDA", text = "Cloud Migration Partnership Deal Signed", isUp = true)
+                TickerItem(tag = "JPM", text = "Earnings & Dividend Catalyst Focus", isUp = true)
+                TickerItem(tag = "NVDA", text = "AI Data Center Demand Surge Continues", isUp = true)
             }
         }
     }
@@ -1653,7 +1653,7 @@ fun StockBreakoutCard(
                 }
             }
 
-            // Row 2: Company Icon + Ticker Symbol
+            // Row 2: Company Icon + Ticker Symbol + Technical Scorecard Badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1673,6 +1673,20 @@ fun StockBreakoutCard(
                         color = TextPrimaryDark,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = Color(0xFFF3E8FF),
+                    border = BorderStroke(0.5.dp, Color(0xFFDDD6FE))
+                ) {
+                    Text(
+                        text = "Score ${res.score}/100",
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF7C3AED),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                     )
                 }
             }
@@ -2023,20 +2037,10 @@ fun DashboardScreen(modifier: Modifier = Modifier, onSymbolSelected: (String) ->
                                 val meta = chartResult?.meta
                                 val livePrice = meta?.regularMarketPrice ?: item.price
                                 val dayOpen = meta?.regularMarketDayOpen ?: chartResult?.indicators?.quote?.firstOrNull()?.open?.filterNotNull()?.firstOrNull() ?: item.openPrice ?: livePrice
-                                val rawPrevClose = meta?.effectivePreviousClose ?: meta?.previousClose
-                                val prevClose = if (rawPrevClose != null && rawPrevClose > 0 && Math.abs(livePrice - rawPrevClose) > 0.0001) {
-                                    rawPrevClose
-                                } else {
-                                    item.previousClose ?: rawPrevClose ?: livePrice
-                                }
+                                val rawPrevClose = meta?.effectivePreviousClose ?: meta?.chartPreviousClose ?: meta?.regularMarketPreviousClose ?: meta?.previousClose ?: item.previousClose
+                                val prevClose = if (rawPrevClose != null && rawPrevClose > 0) rawPrevClose else item.previousClose ?: livePrice
                                 val change = livePrice - prevClose
-                                val changePercent = if (prevClose > 0 && Math.abs(livePrice - prevClose) > 0.0001) {
-                                    (change / prevClose) * 100.0
-                                } else if (item.changePercent != 0.0) {
-                                    item.changePercent
-                                } else {
-                                    0.0
-                                }
+                                val changePercent = if (prevClose > 0) ((livePrice - prevClose) / prevClose) * 100.0 else item.changePercent
                                 item.copy(
                                     price = livePrice,
                                     openPrice = dayOpen,

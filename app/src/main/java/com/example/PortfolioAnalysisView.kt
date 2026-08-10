@@ -303,7 +303,7 @@ fun PortfolioAnalysisView(modifier: Modifier = Modifier) {
                             val chartResult = res.chart?.result?.firstOrNull()
                             val meta = chartResult?.meta
                             val livePrice = meta?.regularMarketPrice ?: 0.0
-                            val prevClose = meta?.previousClose ?: livePrice
+                            val prevClose = meta?.effectivePreviousClose ?: meta?.chartPreviousClose ?: meta?.regularMarketPreviousClose ?: meta?.previousClose ?: livePrice
                             if (livePrice > 0.0) {
                                 newMap[ticker] = HoldingPriceData(
                                     price = livePrice,

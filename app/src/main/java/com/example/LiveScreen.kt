@@ -256,7 +256,7 @@ fun LiveScreen(modifier: Modifier = Modifier, initialSymbol: String? = null, for
                         val result = resp.chart?.result?.firstOrNull()
                         val meta = result?.meta
                         val fetchedPrice = meta?.regularMarketPrice ?: 0.0
-                        val prevClose = meta?.previousClose ?: fetchedPrice
+                        val prevClose = meta?.effectivePreviousClose ?: meta?.chartPreviousClose ?: meta?.regularMarketPreviousClose ?: meta?.previousClose ?: fetchedPrice
                         if (fetchedPrice > 0.0) {
                             currentPrice = fetchedPrice
                             changePct = if (prevClose > 0.0) ((fetchedPrice - prevClose) / prevClose) * 100 else 0.0
@@ -347,7 +347,7 @@ fun LiveScreen(modifier: Modifier = Modifier, initialSymbol: String? = null, for
                     
                     val result = response.chart?.result?.firstOrNull()
                     val price = result?.meta?.regularMarketPrice ?: continue
-                    val previousClose = result.meta?.previousClose ?: price
+                    val previousClose = result.meta?.effectivePreviousClose ?: result.meta?.chartPreviousClose ?: result.meta?.regularMarketPreviousClose ?: result.meta?.previousClose ?: price
                     val fetchedName = result.meta?.shortName ?: result.meta?.longName ?: stock.name
                     
                     stocks[i] = stock.copy(

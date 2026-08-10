@@ -115,18 +115,18 @@ object StockScanner {
             val quote = result.indicators?.quote?.firstOrNull() ?: return@withContext null
             val closes = quote.close?.filterNotNull() ?: return@withContext null
             
-            val rawPrevClose = result.meta?.effectivePreviousClose ?: result.meta?.previousClose
-            val previousClose = if (rawPrevClose != null && rawPrevClose > 0.0 && Math.abs(price - rawPrevClose) > 0.0001) {
+            val rawPrevClose = result.meta?.effectivePreviousClose ?: result.meta?.chartPreviousClose ?: result.meta?.regularMarketPreviousClose ?: result.meta?.previousClose
+            val previousClose = if (rawPrevClose != null && rawPrevClose > 0.0) {
                 rawPrevClose
             } else if (closes.size >= 2) {
                 closes[closes.size - 2]
             } else {
-                rawPrevClose ?: price
+                price
             }
 
             val dayOpen = result.meta?.regularMarketDayOpen ?: quote.open?.filterNotNull()?.firstOrNull() ?: previousClose
             val change = price - previousClose
-            val changePercent = if (previousClose > 0.0 && Math.abs(price - previousClose) > 0.0001) (change / previousClose) * 100.0 else 0.0
+            val changePercent = if (previousClose > 0.0) ((price - previousClose) / previousClose) * 100.0 else 0.0
             
             val highs = quote.high?.filterNotNull() ?: closes
             val lows = quote.low?.filterNotNull() ?: closes
