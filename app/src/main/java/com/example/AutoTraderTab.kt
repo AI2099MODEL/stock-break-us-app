@@ -92,10 +92,15 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                 shape = RoundedCornerShape(10.dp),
                 border = BorderStroke(1.dp, Color(0xFFE2E8F0))
             ) {
-                Column(modifier = Modifier.padding(10.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         listOf(
@@ -104,39 +109,46 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                             Triple("PERFORMANCE", "Logs", Icons.Default.BarChart)
                         ).forEach { (key, label, icon) ->
                             val isSel = subTab == key
-                            AssistChip(
+                            Surface(
                                 onClick = { subTab = key },
-                                label = { Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
-                                leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(11.dp)) },
-                                colors = AssistChipDefaults.assistChipColors(
-                                    containerColor = if (isSel) Color(0xFFEDE9FE) else Color.White,
-                                    labelColor = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B),
-                                    leadingIconContentColor = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B)
-                                ),
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (isSel) Color(0xFFEDE9FE) else Color(0xFFF8FAFC),
                                 border = BorderStroke(
-                                    width = 1.dp,
-                                    color = if (isSel) Color(0xFFC084FC) else Color(0xFFE2E8F0)
+                                    1.dp,
+                                    if (isSel) Color(0xFFC084FC) else Color(0xFFE2E8F0)
                                 )
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Surface(
-                            color = Color(0xFFF1F5F9),
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, Color(0xFFCBD5E1))
-                        ) {
-                            Text(
-                                text = marketTimeText,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0F172A),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(11.dp),
+                                        tint = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B)
+                                    )
+                                    Text(
+                                        text = label,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B)
+                                    )
+                                }
+                            }
                         }
                     }
+
+                    Text(
+                        text = marketTimeText,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF2563EB),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 2.dp)
+                    )
                 }
             }
         }
