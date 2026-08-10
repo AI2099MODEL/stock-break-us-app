@@ -202,8 +202,8 @@ fun AppMainHeaderRow() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFF0F172A))
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .background(Color.Black)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -232,63 +232,37 @@ fun AppMainHeaderRow() {
             }
         }
 
-        // Right: Animated Live Signal Indicator + Total P&L from AI Signals
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = if (isPositive) Color(0xFF064E3B).copy(alpha = 0.90f) else Color(0xFF881337).copy(alpha = 0.90f),
-            border = BorderStroke(1.dp, if (isPositive) Color(0xFF10B981) else Color(0xFFF43F5E))
+        // Right: Single row on black background showing live animation dot + amount only
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            // Animated Live Radar Pulsing Dot
+            Box(
+                modifier = Modifier.size(10.dp),
+                contentAlignment = Alignment.Center
             ) {
-                // Animated Live Radar Pulsing Dot
                 Box(
-                    modifier = Modifier.size(10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .scale(pulseScale)
-                            .clip(CircleShape)
-                            .background(if (isPositive) Color(0xFF34D399).copy(alpha = pulseAlpha) else Color(0xFFFB7185).copy(alpha = pulseAlpha))
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(5.dp)
-                            .clip(CircleShape)
-                            .background(if (isPositive) Color(0xFF10B981) else Color(0xFFF43F5E))
-                    )
-                }
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(10.dp)
-                                .scale(pulseScale),
-                            tint = Color(0xFFFDE047)
-                        )
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text(
-                            text = "AI Signals P&L",
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFFCBD5E1)
-                        )
-                    }
-                    Text(
-                        text = formattedPnl,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (isPositive) Color(0xFF34D399) else Color(0xFFFB7185)
-                    )
-                }
+                    modifier = Modifier
+                        .size(10.dp)
+                        .scale(pulseScale)
+                        .clip(CircleShape)
+                        .background(if (isPositive) Color(0xFF34D399).copy(alpha = pulseAlpha) else Color(0xFFFB7185).copy(alpha = pulseAlpha))
+                )
+                Box(
+                    modifier = Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(if (isPositive) Color(0xFF10B981) else Color(0xFFF43F5E))
+                )
             }
+
+            Text(
+                text = formattedPnl,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (isPositive) Color(0xFF34D399) else Color(0xFFFB7185)
+            )
         }
     }
 }
