@@ -95,12 +95,31 @@ object MarketEngine {
         val isHoliday = MarketUtils.isMarketHoliday(cal)
         val isMarketHours = isSimulationMode.value || (isWeekday && !isHoliday && (timeInMinutes in 570..960)) // 9:30 AM - 4:00 PM EST
 
-        // Market Close Prep Windows: Last 45 mins (3:15 PM - 4:00 PM) & Last 5 mins (3:55 PM - 4:00 PM)
+        // Market Close Prep Windows: Last 45 mins (3:15 PM - 4:00 PM) & Last 5 mins (3:55 PM - 4:00 PM and after)
         val isLast45Mins = (timeInMinutes in 915..960)
-        val isLast5Mins = (timeInMinutes in 955..960)
+        val isLast5Mins = (timeInMinutes >= 955)
 
         if (!isMarketHours) {
-            // Market is closed. Do not update prices or trade. Keep CMP static at last close.
+            // Market is closed. Auto square off any remaining active options to prevent overnight decay
+            val activeTrades = db.virtualTradeDao().getActiveTrades()
+            val remainingOptions = activeTrades.filter { it.name.contains("Option") }
+            if (remainingOptions.isNotEmpty()) {
+                remainingOptions.forEach { optionTrade ->
+                    val exitPrice = optionTrade.currentPrice
+                    val grossProfitAmt = optionTrade.allocatedAmount * (optionTrade.profitPercent / 100.0)
+                    val usFees = Math.max(1, (optionTrade.allocatedAmount / 300.0).toInt()) * 1.35
+                    val netProfitAmt = grossProfitAmt - usFees
+                    
+                    val squared = optionTrade.copy(
+                        status = "SQUARED_OFF",
+                        exitPrice = exitPrice,
+                        exitTime = System.currentTimeMillis(),
+                        profitAmount = netProfitAmt
+                    )
+                    db.virtualTradeDao().updateTrade(squared)
+                    addLog("⏰ Market Closed Protocol: Auto squared off Option on ${optionTrade.ticker} at $${String.format("%.2f", exitPrice)} (Net P&L: $${String.format("%.2f", netProfitAmt)} USD) to eliminate overnight decay.")
+                }
+            }
             return@withContext
         }
 

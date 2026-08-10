@@ -43,6 +43,7 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
 
     val virtualTrades by tradesFlow.collectAsState(initial = emptyList())
     val profitLogs by logsFlow.collectAsState(initial = emptyList())
+    val liveEngineLogs by MarketEngine.engineLogs.collectAsState()
     val isPaused by MarketEngine.isPausedForUserConfirmation.collectAsState()
     val promptMessage by MarketEngine.confirmationPromptMessage.collectAsState()
 
@@ -399,27 +400,71 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                 }
             }
         } else if (subTab == "PERFORMANCE") {
-            if (profitLogs.isEmpty()) {
+            // Header for Real-time Engine Activity Logs
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Default.Terminal, contentDescription = null, modifier = Modifier.size(15.dp), tint = Color(0xFF7C3AED))
+                            Text("Real-Time AI Engine Live Logs", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFDCFCE7),
+                            border = BorderStroke(1.dp, Color(0xFF86EFAC))
+                        ) {
+                            Text(
+                                text = "LIVE STREAM",
+                                fontSize = 8.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF166534),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (liveEngineLogs.isEmpty()) {
                 item {
                     Surface(
-                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = Color.White,
                         border = BorderStroke(1.dp, Color(0xFFE2E8F0))
                     ) {
                         Column(
-                            modifier = Modifier.padding(24.dp),
+                            modifier = Modifier.padding(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Icon(Icons.Default.BarChart, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(36.dp))
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text("No Performance Logs Available", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text("Daily profit reports aggregated at 3:15 PM will be safely logged and shown here.", fontSize = 11.sp, color = Color(0xFF64748B), textAlign = TextAlign.Center)
+                            Icon(Icons.Default.Memory, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(28.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text("Engine Active & Scanning", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text("Live signal scans, breakout entries, profit bookings, and auto option square-offs will be logged here in real time.", fontSize = 10.sp, color = Color(0xFF64748B), textAlign = TextAlign.Center)
                         }
                     }
                 }
             } else {
+                items(liveEngineLogs) { logText ->
+                    EngineLogCardItem(logText = logText)
+                }
+            }
+
+            if (profitLogs.isNotEmpty()) {
+                item {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Daily Aggregated P&L Reports", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569), modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+                }
                 items(profitLogs, key = { it.id }) { log ->
                     PerformanceLogCardItem(log = log)
                 }
@@ -829,6 +874,105 @@ fun PerformanceLogCardItem(log: ProfitLog) {
                     fontWeight = FontWeight.Bold,
                     color = pColor
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun EngineLogCardItem(logText: String) {
+    val timestamp = if (logText.startsWith("[")) logText.substringAfter("[").substringBefore("]") else ""
+    val rawMessage = if (logText.startsWith("[")) logText.substringAfter("] ").trim() else logText.trim()
+
+    val isEntry = rawMessage.contains("🚀") || rawMessage.contains("Entry") || rawMessage.contains("High-Conviction")
+    val isProfit = rawMessage.contains("💰") || rawMessage.contains("Profit") || rawMessage.contains("Target")
+    val isSquareOff = rawMessage.contains("⏰") || rawMessage.contains("Squared Off") || rawMessage.contains("SQUARED_OFF") || rawMessage.contains("Closed")
+    val isTrailing = rawMessage.contains("🔒") || rawMessage.contains("TRAILING")
+
+    val bgColor = when {
+        isEntry -> Color(0xFFFAF5FF)
+        isProfit -> Color(0xFFF0FDF4)
+        isSquareOff -> Color(0xFFFFF7ED)
+        isTrailing -> Color(0xFFEFF6FF)
+        else -> Color(0xFFF8FAFC)
+    }
+    val borderColor = when {
+        isEntry -> Color(0xFFE9D5FF)
+        isProfit -> Color(0xFFBBF7D0)
+        isSquareOff -> Color(0xFFFED7AA)
+        isTrailing -> Color(0xFFBFDBFE)
+        else -> Color(0xFFE2E8F0)
+    }
+    val iconColor = when {
+        isEntry -> Color(0xFF9333EA)
+        isProfit -> Color(0xFF16A34A)
+        isSquareOff -> Color(0xFFEA580C)
+        isTrailing -> Color(0xFF2563EB)
+        else -> Color(0xFF64748B)
+    }
+    val icon = when {
+        isEntry -> Icons.Default.TrendingUp
+        isProfit -> Icons.Default.MonetizationOn
+        isSquareOff -> Icons.Default.Schedule
+        isTrailing -> Icons.Default.Lock
+        else -> Icons.Default.Memory
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.5.dp),
+        colors = CardDefaults.cardColors(containerColor = bgColor),
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, borderColor)
+    ) {
+        Row(
+            modifier = Modifier.padding(10.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(13.dp).padding(top = 2.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                if (timestamp.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = rawMessage,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF1E293B),
+                            lineHeight = 14.5.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = borderColor.copy(alpha = 0.6f)
+                        ) {
+                            Text(
+                                text = timestamp,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = iconColor,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = rawMessage,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF1E293B),
+                        lineHeight = 14.5.sp
+                    )
+                }
             }
         }
     }
