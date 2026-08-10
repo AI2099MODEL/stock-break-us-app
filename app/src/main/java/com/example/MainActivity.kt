@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -737,10 +738,29 @@ fun LoginAuthScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F172A))
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xFF0F172A), Color(0xFF1E1B4B), Color(0xFF0F172A))
+                )
+            )
             .padding(20.dp),
         contentAlignment = Alignment.Center
     ) {
+        // Light StockBreak USA background icon & theme watermark
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(320.dp)
+                    .graphicsLayer(alpha = 0.12f),
+                contentScale = ContentScale.Fit
+            )
+        }
+
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -749,33 +769,46 @@ fun LoginAuthScreen(
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(8.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .padding(24.dp)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-            Surface(
-                color = Color(0xFF7C3AED),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.size(64.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                        contentDescription = "StockBreak Logo",
-                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp))
-                    )
-                }
-            }
-
-                Text(
-                    text = "Welcome to StockBreak",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Black,
-                    color = Color(0xFF0F172A)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                // Subtle light background watermark accent inside card header
+                Image(
+                    painter = painterResource(id = R.drawable.ic_usa_menu_bg),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(130.dp)
+                        .graphicsLayer(alpha = 0.15f),
+                    contentScale = ContentScale.Crop
                 )
+
+                Column(
+                    modifier = Modifier
+                        .padding(24.dp)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Surface(
+                        color = Color(0xFF1E1B4B),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, Color(0xFF38BDF8)),
+                        modifier = Modifier.size(72.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                                contentDescription = "StockBreak USA Logo",
+                                modifier = Modifier.fillMaxSize().padding(4.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "Welcome to StockBreak USA",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color(0xFF0F172A)
+                    )
 
                 Text(
                     text = "Sign in to access AI Breakout Signals, Real-time Market Analytics & Portfolio Intelligence",
@@ -957,6 +990,7 @@ fun LoginAuthScreen(
                         color = Color(0xFF7C3AED)
                     )
                 }
+            }
             }
         }
     }
