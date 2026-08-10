@@ -46,16 +46,20 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
     var marketTimeText by remember { mutableStateOf(getMarketCloseCountdownText()) }
 
     LaunchedEffect(Unit) {
+        var cycleCounter = 0
         while (isActive) {
             marketTimeText = getMarketCloseCountdownText()
-            try {
-                withContext(Dispatchers.IO) {
-                    MarketEngine.runEngineCycle(context)
+            if (cycleCounter % 15 == 0) { // Execute engine cycle every 15 seconds instead of every 1 second
+                try {
+                    withContext(Dispatchers.IO) {
+                        MarketEngine.runEngineCycle(context)
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
                 }
-            } catch (e: Exception) {
-                e.printStackTrace()
             }
-            delay(1000) // Update countdown timer every second and engine prices
+            cycleCounter++
+            delay(1000) // Update countdown timer every second
         }
     }
 
