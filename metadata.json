@@ -1,0 +1,8 @@
+{
+  "name": "US Stock Pro",
+  "description": "An AI-powered US stock market intelligence and portfolio analysis app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
