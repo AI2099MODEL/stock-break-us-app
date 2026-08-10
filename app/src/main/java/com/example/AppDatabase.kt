@@ -50,7 +50,8 @@ data class VirtualTrade(
     val highestPrice: Double = entryPrice,
     val profitPercent: Double = 0.0,
     val profitAmount: Double = 0.0,
-    val isPartialBooked: Boolean = false
+    val isPartialBooked: Boolean = false,
+    val allocatedAmount: Double = 2500.0
 )
 
 @Entity(tableName = "profit_logs")
@@ -133,7 +134,7 @@ interface ProfitLogDao {
     suspend fun clearAllLogs()
 }
 
-@Database(entities = [PriceAlert::class, ScannedBreakout::class, VirtualTrade::class, ProfitLog::class], version = 3, exportSchema = false)
+@Database(entities = [PriceAlert::class, ScannedBreakout::class, VirtualTrade::class, ProfitLog::class], version = 4, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun priceAlertDao(): PriceAlertDao
     abstract fun scannedBreakoutDao(): ScannedBreakoutDao
