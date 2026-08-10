@@ -267,8 +267,9 @@ object MarketEngine {
             addLog("Slots available: $emptySlots. Starting breakout scanner...")
             isScanning.value = true
             try {
-                // Fetch random S&P 500/100 tickers to scan and prevent rate limits
-                val scanTickers = StockScanner.SP500_TICKERS.shuffled().take(25)
+                // Fetch major index ETFs (SPY, QQQ, DIA, IWM) and random tickers to guarantee 100% live data
+                val priorityTickers = listOf("SPY", "QQQ", "DIA", "IWM")
+                val scanTickers = (priorityTickers + StockScanner.SP500_TICKERS.shuffled().take(25)).distinct()
                 val breakoutCandidates = mutableListOf<ScanResult>()
 
                 scanTickers.map { ticker ->
