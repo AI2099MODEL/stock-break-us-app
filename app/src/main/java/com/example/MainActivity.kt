@@ -1997,29 +1997,12 @@ fun DashboardScreen(modifier: Modifier = Modifier, onSymbolSelected: (String) ->
             shape = RoundedCornerShape(10.dp),
             border = BorderStroke(1.dp, Color(0xFFE2E8F0))
         ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                // High Quality Light 4K USA Wall Street Stock Photo Background
-                AsyncImage(
-                    model = "https://images.unsplash.com/photo-1508433957232-3107f5fd5995?q=80&w=2000&auto=format&fit=crop",
-                    contentDescription = null,
-                    modifier = Modifier.matchParentSize(),
-                    contentScale = ContentScale.Crop,
-                    alpha = 0.22f
-                )
-                Image(
-                    painter = painterResource(id = R.drawable.ic_usa_menu_bg),
-                    contentDescription = null,
-                    modifier = Modifier.matchParentSize(),
-                    contentScale = ContentScale.FillBounds,
-                    alpha = 0.35f
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                     // Breakouts button
                     val isBreakoutsSelected = activeSubTab == "BREAKOUTS"
                     Surface(
@@ -2112,7 +2095,6 @@ fun DashboardScreen(modifier: Modifier = Modifier, onSymbolSelected: (String) ->
                         }
                     }
                 }
-            }
         }
 
         if (activeSubTab == "AUTOTRADER") {
