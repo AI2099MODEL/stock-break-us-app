@@ -10,7 +10,7 @@ import kotlin.math.max
 
 object MarketEngine {
     private const val TAG = "MarketEngine"
-    const val MAX_CONCURRENT_TRADES = 4
+    const val MAX_CONCURRENT_TRADES = 8
     const val TOTAL_PORTFOLIO_CAPITAL = 10000.0 // $10,000 USD Total Budget
     const val INVESTED_RATIO = 0.70 // 70% invested ($7,000 USD total invested capital)
     const val TOTAL_INVESTED_CAPITAL = TOTAL_PORTFOLIO_CAPITAL * INVESTED_RATIO // $7,000 USD
@@ -128,14 +128,11 @@ object MarketEngine {
         // 1. Update prices of existing ACTIVE trades
         val activeTrades = db.virtualTradeDao().getActiveTrades()
         if (activeTrades.isNotEmpty()) {
-            val weights = when (activeTrades.size) {
-                1 -> listOf(1.0)
-                2 -> listOf(0.55, 0.45)
-                3 -> listOf(0.40, 0.35, 0.25)
-                else -> listOf(0.35, 0.25, 0.25, 0.15)
-            }
+            val size = activeTrades.size
+            val rawWeights = activeTrades.indices.map { i -> 1.0 / (i + 1.0) }
+            val totalWeight = rawWeights.sum()
             activeTrades.sortedByDescending { it.entryTime }.forEachIndexed { index, tr ->
-                val w = weights.getOrElse(index) { 0.25 }
+                val w = rawWeights.getOrElse(index) { 1.0 / size } / totalWeight
                 val allocated = TOTAL_INVESTED_CAPITAL * w
                 if (tr.allocatedAmount != allocated) {
                     db.virtualTradeDao().updateTrade(tr.copy(allocatedAmount = allocated))
@@ -327,26 +324,25 @@ object MarketEngine {
                     addLog("Background Scanner updated ${dbBreakouts.size} stocks in the Breakouts list.")
                 }
 
-                // Automatically enter virtual trades distributed intelligently across shares and options from 70% of $10,000 capital ($7,000 total invested)
+                // Automatically enter virtual trades distributed intelligently across shares and options from 70% of $10,000 capital ($7,000 total invested) up to 8 slots
                 if (breakoutCandidates.isNotEmpty() && emptySlots > 0) {
                     val tickersAlreadyActive = currentActive.map { it.ticker }.toSet()
-                    val eligibleCandidates = breakoutCandidates.filter { !tickersAlreadyActive.contains(it.ticker) }.take(emptySlots)
+                    val eligibleCandidates = breakoutCandidates
+                        .filter { !tickersAlreadyActive.contains(it.ticker) }
+                        .sortedByDescending { it.score }
+                        .take(emptySlots)
                     
                     val totalTargetTrades = currentActive.size + eligibleCandidates.size
-                    val weights = when (totalTargetTrades) {
-                        1 -> listOf(1.0)
-                        2 -> listOf(0.55, 0.45)
-                        3 -> listOf(0.40, 0.35, 0.25)
-                        else -> listOf(0.35, 0.25, 0.25, 0.15)
-                    }
+                    val rawWeightsTarget = (0 until totalTargetTrades).map { i -> 1.0 / (i + 1.0) }
+                    val totalWeightTarget = rawWeightsTarget.sum()
 
                     for ((index, candidate) in eligibleCandidates.withIndex()) {
                         val absoluteIndex = currentActive.size + index
-                        val weight = weights.getOrElse(absoluteIndex) { 0.25 }
-                        val allocated = TOTAL_INVESTED_CAPITAL * weight
+                        val w = rawWeightsTarget.getOrElse(absoluteIndex) { 1.0 / totalTargetTrades } / totalWeightTarget
+                        val allocated = TOTAL_INVESTED_CAPITAL * w
 
-                        val isOptionTrade = absoluteIndex % 2 == 1 || candidate.ticker == "SPY" || candidate.ticker == "QQQ"
-                        val isBullish = candidate.changePercent >= 0 || candidate.ticker == "SPY" || candidate.ticker == "QQQ"
+                        val isOptionTrade = candidate.score >= 75 || absoluteIndex % 2 == 1 || candidate.ticker in listOf("SPY", "QQQ", "DIA", "IWM")
+                        val isBullish = candidate.changePercent >= 0 || candidate.ticker in listOf("SPY", "QQQ", "DIA", "IWM")
                         
                         val instrumentLabel = if (isOptionTrade) {
                             if (isBullish) "Call Option (CE)" else "Put Option (PE)"
@@ -363,8 +359,8 @@ object MarketEngine {
                             currentPrice = candidate.price,
                             entryTime = System.currentTimeMillis(),
                             status = "ACTIVE",
-                            targetPrice = if (isOptionTrade) candidate.price * 1.04 else candidate.price * 1.02, // +4% target for options
-                            trailingSLThreshold = if (isOptionTrade) candidate.price * 1.015 else candidate.price * 1.01,
+                            targetPrice = if (isOptionTrade) candidate.price * 1.045 else candidate.price * 1.02, // +4.5% target for options
+                            trailingSLThreshold = if (isOptionTrade) candidate.price * 1.018 else candidate.price * 1.01,
                             stopLoss = if (isOptionTrade) candidate.price * 0.98 else (candidate.stopLoss ?: (candidate.price * 0.985)),
                             highestPrice = candidate.price,
                             profitPercent = 0.0,
@@ -373,7 +369,7 @@ object MarketEngine {
                             allocatedAmount = allocated
                         )
                         db.virtualTradeDao().insertTrade(trade)
-                        addLog("🚀 Auto-entered $instrumentLabel for ${candidate.ticker} at $${String.format("%.2f", candidate.price)} ($${String.format("%,.0f", allocated)} intelligent allocation)")
+                        addLog("🚀 Intelligently entered $instrumentLabel for ${candidate.ticker} (Score: ${candidate.score}) at $${String.format("%.2f", candidate.price)} ($${String.format("%,.0f", allocated)} intelligent allocation)")
                     }
                 }
                 
