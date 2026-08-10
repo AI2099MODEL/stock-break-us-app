@@ -45,6 +45,10 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
 
 
     LaunchedEffect(Unit) {
+        // Automatically reset trades and restart engine as requested
+        withContext(Dispatchers.IO) {
+            MarketEngine.resetAllTradesAndRestart(db, context)
+        }
         while (isActive) {
             try {
                 withContext(Dispatchers.IO) {
@@ -78,7 +82,7 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
             .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Subtabs Selector & Clear Trades action
+        // Subtabs Selector & Reset Trades action
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -89,28 +93,50 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                 Column(modifier = Modifier.padding(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        listOf(
-                            Triple("ACTIVE", "Active (${activeTrades.size})", Icons.Default.TrendingUp),
-                            Triple("CLOSED", "Closed (${closedTrades.size})", Icons.Default.History),
-                            Triple("PERFORMANCE", "Logs", Icons.Default.BarChart)
-                        ).forEach { (key, label, icon) ->
-                            val isSel = subTab == key
-                            AssistChip(
-                                onClick = { subTab = key },
-                                label = { Text(label, fontSize = 10.5.sp, fontWeight = FontWeight.Bold) },
-                                leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(11.dp)) },
-                                colors = AssistChipDefaults.assistChipColors(
-                                    containerColor = if (isSel) Color(0xFFEDE9FE) else Color.White,
-                                    labelColor = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B),
-                                    leadingIconContentColor = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B)
-                                ),
-                                border = BorderStroke(
-                                    width = 1.dp,
-                                    color = if (isSel) Color(0xFFC084FC) else Color(0xFFE2E8F0)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            listOf(
+                                Triple("ACTIVE", "Active (${activeTrades.size})", Icons.Default.TrendingUp),
+                                Triple("CLOSED", "Closed (${closedTrades.size})", Icons.Default.History),
+                                Triple("PERFORMANCE", "Logs", Icons.Default.BarChart)
+                            ).forEach { (key, label, icon) ->
+                                val isSel = subTab == key
+                                AssistChip(
+                                    onClick = { subTab = key },
+                                    label = { Text(label, fontSize = 10.5.sp, fontWeight = FontWeight.Bold) },
+                                    leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(11.dp)) },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = if (isSel) Color(0xFFEDE9FE) else Color.White,
+                                        labelColor = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B),
+                                        leadingIconContentColor = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B)
+                                    ),
+                                    border = BorderStroke(
+                                        width = 1.dp,
+                                        color = if (isSel) Color(0xFFC084FC) else Color(0xFFE2E8F0)
+                                    )
                                 )
+                            }
+                        }
+
+                        IconButton(
+                            onClick = {
+                                scope.launch(Dispatchers.IO) {
+                                    MarketEngine.resetAllTradesAndRestart(db, context)
+                                }
+                            },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.RestartAlt,
+                                contentDescription = "Reset All Trades",
+                                tint = Color(0xFFDC2626),
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }

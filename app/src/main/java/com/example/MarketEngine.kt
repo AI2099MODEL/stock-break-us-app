@@ -525,6 +525,15 @@ object MarketEngine {
         addLog("⏹️ User chose to stop trading for today.")
     }
 
+    suspend fun resetAllTradesAndRestart(db: AppDatabase, context: Context) {
+        db.virtualTradeDao().clearAllTrades()
+        db.profitLogDao().clearAllLogs()
+        isPausedForUserConfirmation.value = false
+        confirmationPromptMessage.value = null
+        addLog("🔄 ALL TRADES & LOGS RESET. Engine restarting fresh scan & execution...")
+        runEngineCycle(context)
+    }
+
     private fun sendMilestoneNotification(context: Context, title: String, message: String) {
         try {
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
