@@ -210,17 +210,24 @@ fun AppMainHeaderRow() {
     ) {
         // Left: Branding Logo
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                contentDescription = "App Icon",
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(8.dp))
-            )
-            Spacer(modifier = Modifier.width(8.dp))
+            Surface(
+                color = Color(0xFF1E1B4B),
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, Color(0xFF38BDF8)),
+                modifier = Modifier.size(34.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                        contentDescription = "StockBreak USA Logo",
+                        modifier = Modifier.fillMaxSize().padding(2.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(10.dp))
             Column {
                 Text(
-                    text = "StockBreak US",
+                    text = "StockBreak USA",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White
@@ -228,7 +235,8 @@ fun AppMainHeaderRow() {
                 Text(
                     text = "AI Stock Signals Generator",
                     fontSize = 9.5.sp,
-                    color = Color(0xFF94A3B8)
+                    color = Color(0xFF38BDF8),
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
@@ -724,14 +732,11 @@ fun AppBottomNavigation(currentScreen: Screen, onScreenSelected: (Screen) -> Uni
 
 @Composable
 fun LoginAuthScreen(
-    onMobileLoginSuccess: (String) -> Unit,
+    onMobileLoginSuccess: (String) -> Unit = {},
     onContinueAsGuest: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    var mobileNumber by remember { mutableStateOf("") }
-    var otpCode by remember { mutableStateOf("") }
-    var isOtpSent by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }
     var isSigningIn by remember { mutableStateOf(false) }
 
@@ -810,187 +815,98 @@ fun LoginAuthScreen(
                         color = Color(0xFF0F172A)
                     )
 
-                Text(
-                    text = "Sign in to access AI Breakout Signals, Real-time Market Analytics & Portfolio Intelligence",
-                    fontSize = 12.5.sp,
-                    color = Color(0xFF64748B),
-                    textAlign = TextAlign.Center
-                )
-
-                HorizontalDivider(color = Color(0xFFE2E8F0))
-
-                Button(
-                    onClick = {
-                        isSigningIn = true
-                        authError = null
-                        coroutineScope.launch {
-                            try {
-                                GoogleAuthManager.signInWithGoogle(
-                                    context = context,
-                                    onSuccess = {
-                                        isSigningIn = false
-                                    },
-                                    onError = { err ->
-                                        isSigningIn = false
-                                        authError = err
-                                    }
-                                )
-                            } catch (e: Throwable) {
-                                isSigningIn = false
-                                authError = e.localizedMessage ?: "Google Sign-In unavailable"
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4285F4)),
-                    shape = RoundedCornerShape(12.dp),
-                    enabled = !isSigningIn
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            color = Color.White,
-                            shape = CircleShape,
-                            modifier = Modifier.size(24.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = "G",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = Color(0xFF4285F4)
-                                )
-                            }
-                        }
-                        Text(
-                            text = if (isSigningIn) "Signing in with Google..." else "Continue with Google",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFFCBD5E1))
-                    Text("OR", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF94A3B8))
-                    HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFFCBD5E1))
-                }
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
                     Text(
-                        text = "Sign in with Mobile Number",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1E293B)
+                        text = "Sign in to access AI Breakout Signals, Real-time Market Analytics & Portfolio Intelligence",
+                        fontSize = 12.5.sp,
+                        color = Color(0xFF64748B),
+                        textAlign = TextAlign.Center
                     )
 
-                    OutlinedTextField(
-                        value = mobileNumber,
-                        onValueChange = { if (it.length <= 10 && it.all { char -> char.isDigit() }) mobileNumber = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("10-Digit Mobile Number") },
-                        prefix = { Text("+91 ") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        leadingIcon = {
-                            Icon(Icons.Default.Phone, contentDescription = null, tint = Color(0xFF64748B))
-                        }
-                    )
-
-                    if (isOtpSent) {
-                        OutlinedTextField(
-                            value = otpCode,
-                            onValueChange = { if (it.length <= 6) otpCode = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Enter 6-Digit OTP") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            supportingText = {
-                                Text("OTP code sent to +91 $mobileNumber", fontSize = 11.sp, color = Color(0xFF16A34A))
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF64748B))
-                            }
-                        )
-                    }
+                    HorizontalDivider(color = Color(0xFFE2E8F0))
 
                     Button(
                         onClick = {
+                            isSigningIn = true
                             authError = null
-                            if (mobileNumber.length != 10) {
-                                authError = "Please enter a valid 10-digit mobile number"
-                                return@Button
-                            }
-                            if (!isOtpSent) {
-                                isOtpSent = true
-                                otpCode = ""
+                            coroutineScope.launch {
                                 try {
-                                    Toast.makeText(context, "OTP sent to +91 $mobileNumber", Toast.LENGTH_SHORT).show()
-                                } catch (e: Throwable) {}
-                            } else {
-                                if (otpCode.length < 4) {
-                                    authError = "Please enter the OTP code sent to +91 $mobileNumber"
-                                    return@Button
-                                }
-                                try {
-                                    onMobileLoginSuccess("+91 $mobileNumber")
+                                    GoogleAuthManager.signInWithGoogle(
+                                        context = context,
+                                        onSuccess = {
+                                            isSigningIn = false
+                                        },
+                                        onError = { err ->
+                                            isSigningIn = false
+                                            authError = err
+                                        }
+                                    )
                                 } catch (e: Throwable) {
-                                    authError = "Login failed: ${e.message}"
+                                    isSigningIn = false
+                                    authError = e.localizedMessage ?: "Google Sign-In unavailable"
                                 }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
-                        shape = RoundedCornerShape(12.dp)
+                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4285F4)),
+                        shape = RoundedCornerShape(12.dp),
+                        enabled = !isSigningIn
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Surface(
+                                color = Color.White,
+                                shape = CircleShape,
+                                modifier = Modifier.size(24.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "G",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = Color(0xFF4285F4)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = if (isSigningIn) "Signing in with Google..." else "Continue with Google",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+
+                    if (!authError.isNullOrBlank()) {
+                        Text(
+                            text = authError!!,
+                            fontSize = 12.sp,
+                            color = Color(0xFFDC2626),
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+
+                    Text(
+                        text = "By signing in, you agree to StockBreak Terms of Service and Privacy Policy.",
+                        fontSize = 10.sp,
+                        color = Color(0xFF94A3B8),
+                        textAlign = TextAlign.Center
+                    )
+
+                    TextButton(
+                        onClick = { onContinueAsGuest() },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = if (!isOtpSent) "Get OTP & Sign In" else "Verify OTP & Continue",
-                            fontSize = 14.sp,
+                            text = "Skip & Continue to App →",
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = Color(0xFF7C3AED)
                         )
                     }
                 }
-
-                if (!authError.isNullOrBlank()) {
-                    Text(
-                        text = authError!!,
-                        fontSize = 12.sp,
-                        color = Color(0xFFDC2626),
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center
-                    )
-                }
-
-                Text(
-                    text = "By signing in, you agree to StockBreak Terms of Service and Privacy Policy.",
-                    fontSize = 10.sp,
-                    color = Color(0xFF94A3B8),
-                    textAlign = TextAlign.Center
-                )
-
-                TextButton(
-                    onClick = { onContinueAsGuest() },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Skip & Continue to App →",
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF7C3AED)
-                    )
-                }
-            }
             }
         }
     }
