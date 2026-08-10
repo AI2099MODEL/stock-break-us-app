@@ -46,10 +46,6 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
     var marketTimeText by remember { mutableStateOf(getMarketCloseCountdownText()) }
 
     LaunchedEffect(Unit) {
-        // Automatically reset trades and restart engine as requested
-        withContext(Dispatchers.IO) {
-            MarketEngine.resetAllTradesAndRestart(db, context)
-        }
         while (isActive) {
             marketTimeText = getMarketCloseCountdownText()
             try {
@@ -121,14 +117,21 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                         }
 
                         Spacer(modifier = Modifier.width(2.dp))
-                        Text(
-                            text = "⏱️ $marketTimeText",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF475569),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Surface(
+                            color = Color(0xFFF1F5F9),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, Color(0xFFCBD5E1))
+                        ) {
+                            Text(
+                                text = marketTimeText,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0F172A),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
