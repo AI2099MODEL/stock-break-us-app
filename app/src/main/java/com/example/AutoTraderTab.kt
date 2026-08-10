@@ -100,8 +100,8 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                         painter = painterResource(id = R.drawable.ic_usa_menu_bg),
                         contentDescription = null,
                         modifier = Modifier.matchParentSize(),
-                        contentScale = ContentScale.Crop,
-                        alpha = 0.20f
+                        contentScale = ContentScale.FillBounds,
+                        alpha = 0.50f
                     )
 
                     Row(

@@ -203,12 +203,37 @@ object MarketEngine {
 
                         var activeStopLoss = updatedTrade.stopLoss
 
-                        // 1. Chained Multi-Tier Trailing Profit Lock Mechanism (scaled for $17,500 position size)
-                        if (peakNetProfitAmt >= 200.0) {
+                        // Trailing Profit & Trailing Stop-Loss Engine Logic
+                        // 1. Breakeven Lock: Once net profit reaches +$50 (or +0.3% gain), lock SL to entry price + fee cushion
+                        val breakevenThresholdUSD = 50.0
+                        if (peakNetProfitAmt >= breakevenThresholdUSD) {
+                            val feeCushionPct = 0.0015 // 0.15% to cover brokerage
+                            val breakevenSL = if (isPutOption) {
+                                trade.entryPrice * (1.0 - feeCushionPct)
+                            } else {
+                                trade.entryPrice * (1.0 + feeCushionPct)
+                            }
+                            activeStopLoss = if (isPutOption) min(activeStopLoss, breakevenSL) else max(activeStopLoss, breakevenSL)
+                        }
+
+                        // 2. Continuous Dynamic Trailing Profit (Trail SL 0.8% below peak highest price achieved)
+                        val minTrailingGainPct = if (isOptionTrade) 0.5 else 0.6 // Activates after +0.6% underlying gain
+                        if (peakUnderlyingChangePct >= minTrailingGainPct) {
+                            val trailDistance = if (isOptionTrade) 0.010 else 0.008 // 0.8% trailing cushion for equity, 1.0% for options
+                            val dynamicTrailingSL = if (isPutOption) {
+                                newHighest * (1.0 + trailDistance)
+                            } else {
+                                newHighest * (1.0 - trailDistance)
+                            }
+                            activeStopLoss = if (isPutOption) min(activeStopLoss, dynamicTrailingSL) else max(activeStopLoss, dynamicTrailingSL)
+                        }
+
+                        // 3. Multi-Tier High-Profit Lock (for larger breakout moves)
+                        if (peakNetProfitAmt >= 150.0) {
                             val lockedNetProfitAmt = when {
-                                peakNetProfitAmt >= 800.0 -> max(500.0, peakNetProfitAmt - 250.0)
-                                peakNetProfitAmt >= 450.0 -> max(250.0, peakNetProfitAmt - 150.0)
-                                else -> max(100.0, peakNetProfitAmt - 100.0)
+                                peakNetProfitAmt >= 700.0 -> max(450.0, peakNetProfitAmt - 200.0)
+                                peakNetProfitAmt >= 350.0 -> max(200.0, peakNetProfitAmt - 120.0)
+                                else -> max(80.0, peakNetProfitAmt - 70.0)
                             }
                             
                             val requiredGrossProfitAmt = lockedNetProfitAmt + usFees
@@ -222,29 +247,14 @@ object MarketEngine {
                             }
                             
                             activeStopLoss = if (isPutOption) min(activeStopLoss, dollarLockedSL) else max(activeStopLoss, dollarLockedSL)
-                            updatedTrade = updatedTrade.copy(stopLoss = activeStopLoss)
                         }
 
-                        // 2. Percentage-based Trailing SL logic (activates after +2.5% gain for equity or +6.0% for options)
-                        val trailingActivationGain = if (isPutOption) {
-                            trade.entryPrice * (if (isOptionTrade) 0.985 else 0.975)
-                        } else {
-                            trade.entryPrice * (if (isOptionTrade) 1.015 else 1.025)
+                        // Log trailing SL adjustment if stop-loss was raised significantly
+                        if (activeStopLoss != updatedTrade.stopLoss && Math.abs(activeStopLoss - updatedTrade.stopLoss) > (trade.entryPrice * 0.002)) {
+                            addLog("🔒 TRAILING PROFIT ADJUSTED on ${trade.ticker}: Trailing SL moved from $${String.format("%.2f", updatedTrade.stopLoss)} -> $${String.format("%.2f", activeStopLoss)}")
                         }
-                        
-                        if (isPutOption) {
-                            if (currentPrice <= trailingActivationGain) {
-                                val trailingSL = currentPrice * 1.012 // 1.2% trailing cushion above lowest price
-                                activeStopLoss = min(activeStopLoss, trailingSL)
-                                updatedTrade = updatedTrade.copy(stopLoss = activeStopLoss)
-                            }
-                        } else {
-                            if (newHighest >= trailingActivationGain) {
-                                val trailingSL = newHighest * 0.988 // 1.2% trailing cushion below highest price
-                                activeStopLoss = max(activeStopLoss, trailingSL)
-                                updatedTrade = updatedTrade.copy(stopLoss = activeStopLoss)
-                            }
-                        }
+
+                        updatedTrade = updatedTrade.copy(stopLoss = activeStopLoss)
 
                         // Check Exit Conditions (BTST: next-day morning sale at 0.5%-1.0% minimum target; Intraday: standard target)
                         val targetReached = if (trade.isBtst) {

@@ -1,5 +1,8 @@
 package com.example
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -46,7 +49,6 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 // Data model for Portfolio Holding
-import androidx.compose.ui.layout.ContentScale
 import coil.compose.SubcomposeAsyncImage
 
 data class PortfolioHolding(
@@ -359,12 +361,21 @@ fun PortfolioAnalysisView(modifier: Modifier = Modifier) {
             shape = RoundedCornerShape(10.dp),
             border = BorderStroke(1.dp, Color(0xFFE2E8F0))
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_usa_menu_bg),
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.FillBounds,
+                    alpha = 0.50f
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                 // My Portfolio button
                 val isPortfolioSelected = activeSubTab == "PORTFOLIO"
                 Surface(
@@ -426,6 +437,7 @@ fun PortfolioAnalysisView(modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
 
         // Auto-refresh Paused Indicator Banner
         if (isAutoRefreshPaused) {
