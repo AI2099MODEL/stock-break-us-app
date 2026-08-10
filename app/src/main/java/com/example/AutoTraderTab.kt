@@ -98,79 +98,136 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        .padding(horizontal = 4.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                        listOf(
-                            Triple("ACTIVE", "Active (${activeTrades.size})", Icons.Default.TrendingUp),
-                            Triple("CLOSED", "Closed (${closedTrades.size})", Icons.Default.History),
-                            Triple("PERFORMANCE", "Logs", Icons.Default.BarChart)
-                        ).forEach { (key, label, icon) ->
-                            val isSel = subTab == key
-                            Surface(
-                                onClick = { subTab = key },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (isSel) Color(0xFFEDE9FE) else Color(0xFFF8FAFC),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isSel) Color(0xFFC084FC) else Color(0xFFE2E8F0)
-                                )
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(11.dp),
-                                        tint = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B)
-                                    )
-                                    Spacer(modifier = Modifier.width(3.dp))
-                                    Text(
-                                        text = label,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-
-                        Surface(
-                            modifier = Modifier.weight(1.2f),
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFFEFF6FF),
-                            border = BorderStroke(1.dp, Color(0xFFBFDBFE))
+                    // Active Tab
+                    val isActiveSel = subTab == "ACTIVE"
+                    Surface(
+                        onClick = { subTab = "ACTIVE" },
+                        modifier = Modifier.weight(1.05f),
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isActiveSel) Color(0xFFEDE9FE) else Color(0xFFF8FAFC),
+                        border = BorderStroke(1.dp, if (isActiveSel) Color(0xFFC084FC) else Color(0xFFE2E8F0))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
                         ) {
-                            Row(
-                                modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Schedule,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(11.dp),
-                                    tint = Color(0xFF2563EB)
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = marketTimeText,
-                                    fontSize = 9.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF1D4ED8),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.TrendingUp,
+                                contentDescription = null,
+                                modifier = Modifier.size(10.5.dp),
+                                tint = if (isActiveSel) Color(0xFF7C3AED) else Color(0xFF64748B)
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text(
+                                text = "Active (${activeTrades.size})",
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isActiveSel) Color(0xFF7C3AED) else Color(0xFF64748B),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
+
+                    // Closed Tab - Increased weight to 1.35f to comfortably display "Closed (XX)" without truncation
+                    val isClosedSel = subTab == "CLOSED"
+                    Surface(
+                        onClick = { subTab = "CLOSED" },
+                        modifier = Modifier.weight(1.35f),
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isClosedSel) Color(0xFFEDE9FE) else Color(0xFFF8FAFC),
+                        border = BorderStroke(1.dp, if (isClosedSel) Color(0xFFC084FC) else Color(0xFFE2E8F0))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.History,
+                                contentDescription = null,
+                                modifier = Modifier.size(10.5.dp),
+                                tint = if (isClosedSel) Color(0xFF7C3AED) else Color(0xFF64748B)
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text(
+                                text = "Closed (${closedTrades.size})",
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isClosedSel) Color(0xFF7C3AED) else Color(0xFF64748B),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    // Logs Tab
+                    val isPerfSel = subTab == "PERFORMANCE"
+                    Surface(
+                        onClick = { subTab = "PERFORMANCE" },
+                        modifier = Modifier.weight(0.80f),
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isPerfSel) Color(0xFFEDE9FE) else Color(0xFFF8FAFC),
+                        border = BorderStroke(1.dp, if (isPerfSel) Color(0xFFC084FC) else Color(0xFFE2E8F0))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.BarChart,
+                                contentDescription = null,
+                                modifier = Modifier.size(10.5.dp),
+                                tint = if (isPerfSel) Color(0xFF7C3AED) else Color(0xFF64748B)
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text(
+                                text = "Logs",
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isPerfSel) Color(0xFF7C3AED) else Color(0xFF64748B),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    // Market Time Left Badge - Reduced weight to 0.90f
+                    Surface(
+                        modifier = Modifier.weight(0.90f),
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFFEFF6FF),
+                        border = BorderStroke(1.dp, Color(0xFFBFDBFE))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = null,
+                                modifier = Modifier.size(10.5.dp),
+                                tint = Color(0xFF2563EB)
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text(
+                                text = marketTimeText,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1D4ED8),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
             }
         }
 
