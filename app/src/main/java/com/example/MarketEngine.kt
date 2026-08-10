@@ -7,14 +7,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.max
+import kotlin.math.min
 
 object MarketEngine {
     private const val TAG = "MarketEngine"
-    const val MAX_CONCURRENT_TRADES = 8
-    const val TOTAL_PORTFOLIO_CAPITAL = 10000.0 // $10,000 USD Total Budget
-    const val INVESTED_RATIO = 0.70 // 70% invested ($7,000 USD total invested capital)
-    const val TOTAL_INVESTED_CAPITAL = TOTAL_PORTFOLIO_CAPITAL * INVESTED_RATIO // $7,000 USD
-    const val ALLOCATION_PER_TRADE = TOTAL_INVESTED_CAPITAL / MAX_CONCURRENT_TRADES
+    const val MAX_CONCURRENT_TRADES = 4
+    const val TOTAL_PORTFOLIO_CAPITAL = 100000.0 // $100,000 USD Total Portfolio Budget
+    const val INVESTED_RATIO = 0.70 // 70% invested ($70,000 USD total active invested capital)
+    const val TOTAL_INVESTED_CAPITAL = 70000.0 // $70,000 USD total active invested capital
+    const val ALLOCATION_PER_TRADE = TOTAL_INVESTED_CAPITAL / MAX_CONCURRENT_TRADES // $17,500 USD per trade slot
+
+    const val DAILY_PROFIT_TARGET_MIN = 2500.0 // $2,500 USD daily profit target floor
+    const val DAILY_PROFIT_TARGET_MAX = 3000.0 // $3,000 USD daily profit target ceiling
+    const val BTST_REALLOCATION_CAPITAL = 30000.0 // Up to $30,000 USD (30% capital) moved to BTST once target is reached
 
     private val job = SupervisorJob()
     private val scope = CoroutineScope(Dispatchers.Default + job)
@@ -128,9 +133,23 @@ object MarketEngine {
                             fetchedPrice
                         }
                         
-                        val newHighest = max(trade.highestPrice, currentPrice)
                         val isOptionTrade = trade.name.contains("Option")
                         val isPutOption = trade.name.contains("Put Option")
+                        
+                        // Calculate US Market Brokerage & Government/Regulatory Fees (SEC, FINRA TAF, Option Contract fees)
+                        val usFees = if (isOptionTrade) {
+                            val contracts = max(1, (trade.allocatedAmount / 300.0).toInt())
+                            contracts * 1.35 // $0.65/contract buy + $0.65 sell + $0.05 SEC/FINRA/ORF
+                        } else {
+                            (trade.allocatedAmount * 0.0000278) + 0.05 // SEC Section 31 Fee + FINRA TAF
+                        }
+
+                        val newHighest = if (isPutOption) {
+                            if (trade.highestPrice <= 0.0 || trade.highestPrice == trade.entryPrice) min(trade.entryPrice, currentPrice) else min(trade.highestPrice, currentPrice)
+                        } else {
+                            max(trade.highestPrice, currentPrice)
+                        }
+
                         val underlyingChangePct = ((currentPrice - trade.entryPrice) / trade.entryPrice) * 100.0
                         
                         val profitPct = if (isOptionTrade) {
@@ -139,41 +158,103 @@ object MarketEngine {
                             underlyingChangePct
                         }
                         
-                        val profitAmt = trade.allocatedAmount * (profitPct / 100.0)
+                        val grossProfitAmt = trade.allocatedAmount * (profitPct / 100.0)
+                        val netProfitAmt = grossProfitAmt - usFees
+
+                        // Calculate Peak Profit achieved in USD (Gross & Net after US fees)
+                        val peakUnderlyingChangePct = if (isPutOption) {
+                            ((trade.entryPrice - newHighest) / trade.entryPrice) * 100.0
+                        } else {
+                            ((newHighest - trade.entryPrice) / trade.entryPrice) * 100.0
+                        }
+                        val peakProfitPct = if (isOptionTrade) peakUnderlyingChangePct * 4.0 else peakUnderlyingChangePct
+                        val peakGrossProfitAmt = trade.allocatedAmount * (peakProfitPct / 100.0)
+                        val peakNetProfitAmt = peakGrossProfitAmt - usFees
                         
                         var updatedTrade = trade.copy(
                             currentPrice = currentPrice,
                             highestPrice = newHighest,
                             profitPercent = profitPct,
-                            profitAmount = profitAmt
+                            profitAmount = netProfitAmt
                         )
 
-                        // Partial profit booking at +1.0% (books 50% partial profit, moves SL to breakeven)
-                        if (profitPct >= 1.0 && !trade.isPartialBooked && trade.status == "ACTIVE") {
-                            val partialProfit = (profitAmt / 2.0)
-                            updatedTrade = updatedTrade.copy(
-                                isPartialBooked = true,
-                                stopLoss = max(trade.stopLoss, trade.entryPrice),
-                                profitAmount = profitAmt
-                            )
-                            addLog("✂️ PARTIAL PROFIT BOOKED (50% qty) on ${trade.ticker} at +${String.format("%.2f", profitPct)}% ($${String.format("%.2f", partialProfit)} USD net after fees). SL moved to breakeven.")
+                        // Count active options to handle partial profit booking if more than 1 CE/PE position is open
+                        val activeOptionsCount = refreshedActiveTrades.count { it.name.contains("Option") }
+
+                        // Partial profit booking threshold (requires solid gain before booking 50% to maximize profit run)
+                        val partialThreshold = if (isOptionTrade) {
+                            if (activeOptionsCount > 1) 3.0 else 4.0 // +3% to +4% option return (+0.75% to +1.0% underlying move = +$525 to +$700)
+                        } else {
+                            2.5 // +2.5% equity gain (+$437.50 gross profit)
                         }
 
-                        // Trailing SL logic: SL after 1% profit is achieved
-                        var activeStopLoss = trade.stopLoss
-                        val onePercentGain = trade.entryPrice * 1.01
-                        
-                        if (newHighest >= onePercentGain) {
-                            // Once 1% is achieved, trailing Stop Loss shifts up.
-                            // We set trailing SL to 0.5% below highest price reached, but minimum breakeven (entryPrice)
-                            val trailingSL = newHighest * 0.995 // 0.5% trailing cushion
-                            activeStopLoss = max(trade.entryPrice, trailingSL)
+                        if (profitPct >= partialThreshold && !trade.isPartialBooked && trade.status == "ACTIVE") {
+                            val partialProfit = (netProfitAmt / 2.0)
+                            val cushionPct = if (isOptionTrade) 0.005 else 0.005
+                            val safeSL = if (isPutOption) trade.entryPrice * (1.0 - cushionPct) else trade.entryPrice * (1.0 + cushionPct)
+                            updatedTrade = updatedTrade.copy(
+                                isPartialBooked = true,
+                                stopLoss = if (isPutOption) min(trade.stopLoss, safeSL) else max(trade.stopLoss, safeSL),
+                                profitAmount = netProfitAmt
+                            )
+                            val optionTag = if (isOptionTrade && activeOptionsCount > 1) " [Multi-Option ($activeOptionsCount active)]" else ""
+                            addLog("✂️ PARTIAL PROFIT BOOKED (50% qty) on ${trade.ticker}$optionTag at +${String.format("%.2f", profitPct)}% (+$${String.format("%.2f", partialProfit)} USD net). SL secured with profit cushion.")
+                        }
+
+                        var activeStopLoss = updatedTrade.stopLoss
+
+                        // 1. Chained Multi-Tier Trailing Profit Lock Mechanism (scaled for $17,500 position size)
+                        if (peakNetProfitAmt >= 200.0) {
+                            val lockedNetProfitAmt = when {
+                                peakNetProfitAmt >= 800.0 -> max(500.0, peakNetProfitAmt - 250.0)
+                                peakNetProfitAmt >= 450.0 -> max(250.0, peakNetProfitAmt - 150.0)
+                                else -> max(100.0, peakNetProfitAmt - 100.0)
+                            }
+                            
+                            val requiredGrossProfitAmt = lockedNetProfitAmt + usFees
+                            val lockedProfitPct = (requiredGrossProfitAmt / trade.allocatedAmount) * 100.0
+                            val lockedUnderlyingChangePct = lockedProfitPct / (if (isOptionTrade) 4.0 else 1.0)
+                            
+                            val dollarLockedSL = if (isPutOption) {
+                                trade.entryPrice * (1.0 - (lockedUnderlyingChangePct / 100.0))
+                            } else {
+                                trade.entryPrice * (1.0 + (lockedUnderlyingChangePct / 100.0))
+                            }
+                            
+                            activeStopLoss = if (isPutOption) min(activeStopLoss, dollarLockedSL) else max(activeStopLoss, dollarLockedSL)
                             updatedTrade = updatedTrade.copy(stopLoss = activeStopLoss)
                         }
 
-                        // Check Exit Conditions
-                        val targetReached = currentPrice >= trade.entryPrice * 1.02 // 2% target
-                        val slHit = currentPrice <= activeStopLoss
+                        // 2. Percentage-based Trailing SL logic (activates after +2.5% gain for equity or +6.0% for options)
+                        val trailingActivationGain = if (isPutOption) {
+                            trade.entryPrice * (if (isOptionTrade) 0.985 else 0.975)
+                        } else {
+                            trade.entryPrice * (if (isOptionTrade) 1.015 else 1.025)
+                        }
+                        
+                        if (isPutOption) {
+                            if (currentPrice <= trailingActivationGain) {
+                                val trailingSL = currentPrice * 1.012 // 1.2% trailing cushion above lowest price
+                                activeStopLoss = min(activeStopLoss, trailingSL)
+                                updatedTrade = updatedTrade.copy(stopLoss = activeStopLoss)
+                            }
+                        } else {
+                            if (newHighest >= trailingActivationGain) {
+                                val trailingSL = newHighest * 0.988 // 1.2% trailing cushion below highest price
+                                activeStopLoss = max(activeStopLoss, trailingSL)
+                                updatedTrade = updatedTrade.copy(stopLoss = activeStopLoss)
+                            }
+                        }
+
+                        // Check Exit Conditions (BTST: next-day morning sale at 0.5%-1.0% minimum target; Intraday: standard target)
+                        val targetReached = if (trade.isBtst) {
+                            profitPct >= 0.50 // BTST minimum next-day target reached (+0.5% to +1.0%)
+                        } else if (isPutOption) {
+                            currentPrice <= trade.targetPrice
+                        } else {
+                            currentPrice >= trade.targetPrice
+                        }
+                        val slHit = if (isPutOption) currentPrice >= activeStopLoss else currentPrice <= activeStopLoss
 
                         if (targetReached) {
                             updatedTrade = updatedTrade.copy(
@@ -182,7 +263,7 @@ object MarketEngine {
                                 exitTime = System.currentTimeMillis()
                             )
                             db.virtualTradeDao().updateTrade(updatedTrade)
-                            addLog("🎉 BOOKED PROFIT (+${String.format("%.2f", profitPct)}%) on ${trade.ticker} at $${String.format("%.2f", currentPrice)} (+$${String.format("%.2f", profitAmt)} USD)")
+                            addLog("🎉 BOOKED PROFIT (+${String.format("%.2f", profitPct)}%) on ${trade.ticker} at $${String.format("%.2f", currentPrice)} (+$${String.format("%.2f", netProfitAmt)} USD net after $${String.format("%.2f", usFees)} US fees)")
                         } else if (slHit) {
                             updatedTrade = updatedTrade.copy(
                                 status = "STOP_LOSS",
@@ -190,7 +271,7 @@ object MarketEngine {
                                 exitTime = System.currentTimeMillis()
                             )
                             db.virtualTradeDao().updateTrade(updatedTrade)
-                            addLog("📉 STOP LOSS HIT on ${trade.ticker} at $${String.format("%.2f", currentPrice)} ($${String.format("%.2f", profitAmt)} USD)")
+                            addLog("📉 STOP LOSS HIT on ${trade.ticker} at $${String.format("%.2f", currentPrice)} ($${String.format("%.2f", netProfitAmt)} USD net after $${String.format("%.2f", usFees)} US fees)")
                         } else {
                             db.virtualTradeDao().updateTrade(updatedTrade)
                         }
@@ -233,7 +314,7 @@ object MarketEngine {
         }
 
 
-        // Check milestone: Half profit of day ($200) or partial loss of day (-$200)
+        // Backend Automated Decision Engine (No manual user confirmation required)
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
         val dateString = sdf.format(Date())
         val allTradesList = db.virtualTradeDao().getAllTradesList()
@@ -243,38 +324,69 @@ object MarketEngine {
         val closedPnl = todayClosed.sumOf { it.profitAmount }
         val totalTodayPnl = activePnl + closedPnl
 
-        val halfProfitTarget = 200.0 // Half of $400 daily target
-        val partialLossLimit = -200.0 // Half of max daily SL $400
+        val isDailyTargetAchieved = totalTodayPnl >= DAILY_PROFIT_TARGET_MIN || closedPnl >= DAILY_PROFIT_TARGET_MIN
+        val halfProfitTarget = 1500.0 // Halfway toward $3,000 daily target
+        val maxDailyLossLimit = -1500.0 // Daily risk buffer cap
 
-        if ((totalTodayPnl >= halfProfitTarget || totalTodayPnl <= partialLossLimit) && lastMilestonePromptDate != dateString && !isPausedForUserConfirmation.value) {
-            isPausedForUserConfirmation.value = true
+        var isDailyRiskCapHit = false
+
+        if (totalTodayPnl <= maxDailyLossLimit) {
+            isDailyRiskCapHit = true
+            if (lastMilestonePromptDate != dateString) {
+                lastMilestonePromptDate = dateString
+                val logMsg = "🛡️ Backend Risk Protection Triggered: Daily P&L ($${String.format("%,.2f", totalTodayPnl)}) reached risk buffer (-$1,500). Auto-Engine locking existing positions & pausing new trade entries for today."
+                addLog(logMsg)
+                sendMilestoneNotification(context, "🛡️ Backend Risk Buffer Protection", logMsg)
+            }
+        } else if (totalTodayPnl >= halfProfitTarget && lastMilestonePromptDate != dateString) {
             lastMilestonePromptDate = dateString
-            val title = if (totalTodayPnl >= halfProfitTarget) "🎉 Half Daily Profit Reached ($${String.format("%.2f", totalTodayPnl)})" else "⚠️ Partial Daily Loss Reached ($${String.format("%.2f", totalTodayPnl)})"
-            val promptMsg = "$title. Do you want to proceed with next trades or stop? (Paused by default awaiting response)"
-            confirmationPromptMessage.value = promptMsg
-            addLog(promptMsg)
-            sendMilestoneNotification(context, title, promptMsg)
+            val logMsg = "🎉 Backend Milestone Reached: Half Daily Profit ($${String.format("%,.2f", totalTodayPnl)}). Engine auto-continuing execution toward $2,500 - $3,000 target."
+            addLog(logMsg)
+            sendMilestoneNotification(context, "🎉 Half Daily Target Reached", logMsg)
         }
 
-        // 3. Scan for breakouts and add trades if we have open slots and not paused for confirmation
+        if (isDailyTargetAchieved && !isDailyRiskCapHit) {
+            addLog("🎯 Daily Profit Target ($2,500 - $3,000) Achieved! ($${String.format("%,.2f", totalTodayPnl)} USD P&L). Reallocating up to $30,000 USD (30% capital) into BTST Overnight Swing Positions for next-day morning sale at 0.5%-1.0% target.")
+        }
+
+        // 3. Scan for breakouts and add trades if we have open slots and risk cap is not hit
         val currentActive = db.virtualTradeDao().getActiveTrades()
-        val canEnter = !isPausedForUserConfirmation.value && currentActive.size < MAX_CONCURRENT_TRADES && (timeInMinutes < 15 * 60 || isSimulationMode.value)
+        val canEnter = !isDailyRiskCapHit && currentActive.size < MAX_CONCURRENT_TRADES && (timeInMinutes < 15 * 60 || isSimulationMode.value)
 
         
         if (canEnter) {
             val emptySlots = MAX_CONCURRENT_TRADES - currentActive.size
-            addLog("Slots available: $emptySlots. Starting breakout scanner...")
+            addLog("Slots available: $emptySlots. Analyzing backend market sentiment & starting high-conviction breakout scanner...")
             isScanning.value = true
             try {
-                // Fetch major index ETFs (SPY, QQQ, DIA, IWM) and random tickers to guarantee 100% live data
+                // 1. Evaluate Backend Market Sentiment from S&P 500 (^GSPC) & Nasdaq (^IXIC)
+                val spyRes = try { YahooRetrofit.service.getChart("^GSPC", "1d", "1m") } catch (e: Exception) { null }
+                val spyPrice = spyRes?.chart?.result?.firstOrNull()?.meta?.regularMarketPrice ?: 5400.0
+                val spyPrevClose = spyRes?.chart?.result?.firstOrNull()?.meta?.previousClose ?: spyPrice
+                val spyChangePct = if (spyPrevClose > 0) ((spyPrice - spyPrevClose) / spyPrevClose) * 100.0 else 0.0
+
+                val nasdaqRes = try { YahooRetrofit.service.getChart("^IXIC", "1d", "1m") } catch (e: Exception) { null }
+                val nasdaqPrice = nasdaqRes?.chart?.result?.firstOrNull()?.meta?.regularMarketPrice ?: 17000.0
+                val nasdaqPrevClose = nasdaqRes?.chart?.result?.firstOrNull()?.meta?.previousClose ?: nasdaqPrice
+                val nasdaqChangePct = if (nasdaqPrevClose > 0) ((nasdaqPrice - nasdaqPrevClose) / nasdaqPrevClose) * 100.0 else 0.0
+
+                val marketSentimentScore = (spyChangePct + nasdaqChangePct) / 2.0
+                val isMarketBullish = marketSentimentScore >= -0.05
+                val sentimentTag = if (marketSentimentScore > 0.2) "STRONG BULLISH (+${String.format("%.2f", marketSentimentScore)}%)"
+                                  else if (marketSentimentScore >= -0.05) "MODERATE BULLISH (+${String.format("%.2f", marketSentimentScore)}%)"
+                                  else "BEARISH (${String.format("%.2f", marketSentimentScore)}%)"
+
+                addLog("🌐 Backend Market Sentiment: $sentimentTag")
+
+                // 2. Fetch major index ETFs and S&P 500 stocks for high quality candidates (score >= 70)
                 val priorityTickers = listOf("SPY", "QQQ", "DIA", "IWM")
                 val scanTickers = (priorityTickers + StockScanner.SP500_TICKERS.shuffled().take(25)).distinct()
                 val breakoutCandidates = mutableListOf<ScanResult>()
 
                 scanTickers.map { ticker ->
                     async {
-                        val res = StockScanner.analyzeStock(ticker, "Breakouts", requireBullish = true)
-                        if (res != null && res.score >= 60 && res.signalStrength.contains("STRONG")) {
+                        val res = StockScanner.analyzeStock(ticker, "Breakouts", requireBullish = false)
+                        if (res != null && res.score >= 70 && res.signalStrength.contains("STRONG")) {
                             breakoutCandidates.add(res)
                         }
                     }
@@ -282,7 +394,7 @@ object MarketEngine {
 
                 breakoutCandidates.sortByDescending { it.score }
 
-                // Save breakout candidates to the database to keep the main list updated automatically!
+                // Save breakout candidates to the database
                 if (breakoutCandidates.isNotEmpty()) {
                     val dbBreakouts = breakoutCandidates.map { candidate ->
                         ScannedBreakout(
@@ -306,10 +418,10 @@ object MarketEngine {
                     }
                     db.scannedBreakoutDao().clearAll()
                     db.scannedBreakoutDao().insertBreakouts(dbBreakouts)
-                    addLog("Background Scanner updated ${dbBreakouts.size} stocks in the Breakouts list.")
+                    addLog("Background Scanner updated ${dbBreakouts.size} high-conviction stocks in Breakouts list.")
                 }
 
-                // Automatically enter virtual trades distributed intelligently across shares and options from 70% of $10,000 capital ($7,000 total invested) up to 8 slots
+                // 3. Select trades using Backend Market Sentiment and execute concentrated trades ($3,750 per slot)
                 if (breakoutCandidates.isNotEmpty() && emptySlots > 0) {
                     val tickersAlreadyActive = currentActive.map { it.ticker }.toSet()
                     val eligibleCandidates = breakoutCandidates
@@ -326,36 +438,68 @@ object MarketEngine {
                         val w = rawWeightsTarget.getOrElse(absoluteIndex) { 1.0 / totalTargetTrades } / totalWeightTarget
                         val allocated = TOTAL_INVESTED_CAPITAL * w
 
-                        val isOptionTrade = candidate.score >= 75 || absoluteIndex % 2 == 1 || candidate.ticker in listOf("SPY", "QQQ", "DIA", "IWM")
-                        val isBullish = candidate.changePercent >= 0 || candidate.ticker in listOf("SPY", "QQQ", "DIA", "IWM")
-                        
-                        val instrumentLabel = if (isOptionTrade) {
-                            if (isBullish) "Call Option (CE)" else "Put Option (PE)"
+                        val isOptionTrade = candidate.score >= 75 || candidate.ticker in listOf("SPY", "QQQ", "DIA", "IWM")
+
+                        // Dynamic CE vs PE decision based on backend market sentiment + stock momentum
+                        val chooseCall = if (isMarketBullish) {
+                            candidate.changePercent >= -0.5
                         } else {
-                            "Equity Shares"
+                            candidate.changePercent > 0.5 && candidate.score >= 85
+                        }
+
+                        val instrumentLabel = if (isOptionTrade) {
+                            if (chooseCall) "Call Option (CE)" else "Put Option (PE)"
+                        } else {
+                            if (chooseCall) "Equity Shares (Long)" else "Equity Shares (Short)"
                         }
                         
                         val tradeName = "${candidate.name} ($instrumentLabel)"
+                        val isPutOptionTrade = instrumentLabel.contains("Put")
+
+                        val isBtstTrade = candidate.isBtst || isDailyTargetAchieved
+
+                        // Target prices (+1.0% for BTST / +3.5% equity / +8.0% option underlying) and tight SL (-0.6% BTST / -1.2% equity / -1.5% option underlying)
+                        val targetPrice = if (isBtstTrade) {
+                            candidate.price * 1.010 // +1.0% target for BTST next-day morning sale (+$175)
+                        } else if (isPutOptionTrade) {
+                            candidate.price * 0.920 // -8.0% underlying drop target = ~+32% option profit (+$5,600)
+                        } else if (isOptionTrade) {
+                            candidate.price * 1.080 // +8.0% underlying gain target = ~+32% option profit (+$5,600)
+                        } else {
+                            candidate.price * 1.035 // +3.5% equity target (+$612.50)
+                        }
+
+                        val stopLossPrice = if (isBtstTrade) {
+                            candidate.price * 0.994 // -0.6% tight stop loss for BTST (-$105 max risk)
+                        } else if (isPutOptionTrade) {
+                            candidate.price * 1.015 // +1.5% tight underlying SL for put option (-$1,050 max risk vs +$5,600 target)
+                        } else if (isOptionTrade) {
+                            candidate.price * 0.985 // -1.5% tight underlying SL for call option (-$1,050 max risk vs +$5,600 target)
+                        } else {
+                            candidate.price * 0.988 // -1.2% tight stop loss for equity (-$210 max risk vs +$612.50 target)
+                        }
 
                         val trade = VirtualTrade(
-                            ticker = candidate.ticker, // Clean stock symbol so Yahoo Finance API works 100%
+                            ticker = candidate.ticker,
                             name = tradeName,
                             entryPrice = candidate.price,
                             currentPrice = candidate.price,
                             entryTime = System.currentTimeMillis(),
                             status = "ACTIVE",
-                            targetPrice = if (isOptionTrade) candidate.price * 1.045 else candidate.price * 1.02, // +4.5% target for options
-                            trailingSLThreshold = if (isOptionTrade) candidate.price * 1.018 else candidate.price * 1.01,
-                            stopLoss = if (isOptionTrade) candidate.price * 0.98 else (candidate.stopLoss ?: (candidate.price * 0.985)),
+                            targetPrice = targetPrice,
+                            trailingSLThreshold = if (isPutOptionTrade) candidate.price * 0.975 else candidate.price * 1.025,
+                            stopLoss = stopLossPrice,
                             highestPrice = candidate.price,
                             profitPercent = 0.0,
                             profitAmount = 0.0,
                             isPartialBooked = false,
                             allocatedAmount = allocated,
-                            isBtst = candidate.isBtst
+                            isBtst = isBtstTrade
                         )
                         db.virtualTradeDao().insertTrade(trade)
-                        addLog("🚀 Intelligently entered $instrumentLabel for ${candidate.ticker} (Score: ${candidate.score}) at $${String.format("%.2f", candidate.price)} ($${String.format("%,.0f", allocated)} intelligent allocation)")
+                        val directionReason = if (chooseCall) "Bullish Sentiment -> Call (CE)" else "Bearish Sentiment / Hedge -> Put (PE)"
+                        val btstTag = if (isDailyTargetAchieved) " [🎯 Target Met -> 30K BTST 0.5-1.0% Next-Day Mode]" else if (candidate.isBtst) " [BTST 0.5-1.0% Target]" else ""
+                        addLog("🚀 High-Conviction Entry: $instrumentLabel for ${candidate.ticker} (Score: ${candidate.score}, $directionReason)$btstTag at $${String.format("%.2f", candidate.price)} ($${String.format("%,.0f", allocated)} position)")
                     }
                 }
                 

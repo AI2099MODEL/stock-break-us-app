@@ -62,12 +62,12 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
 
     // Metrics calculations
     val totalClosed = closedTrades
-    val profitBookedCount = totalClosed.count { it.status == "PROFIT_BOOKED" }
+    val profitBookedCount = totalClosed.count { it.status == "PROFIT_BOOKED" || it.profitAmount > 0 }
     val winRate = if (totalClosed.isNotEmpty()) (profitBookedCount.toDouble() / totalClosed.size * 100).toInt() else 0
     val netProfit = totalClosed.sumOf { it.profitAmount }
     
-    val netInvested = activeTrades.sumOf { it.entryPrice }
-    val totalInvestedClosed = totalClosed.sumOf { it.entryPrice }
+    val netInvested = activeTrades.sumOf { it.allocatedAmount }
+    val totalInvestedClosed = totalClosed.sumOf { it.allocatedAmount }
     val netProfitPercent = if (totalInvestedClosed > 0) (netProfit / totalInvestedClosed) * 100.0 else 0.0
 
     var subTab by remember { mutableStateOf("ACTIVE") } // "ACTIVE", "CLOSED", "PERFORMANCE"
@@ -78,44 +78,6 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
             .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (isPaused) {
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF3C7)),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, Color(0xFFF59E0B))
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Milestone Reached - Action Required", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF92400E))
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(promptMessage ?: "Daily milestone reached. Engine paused by default awaiting your decision.", fontSize = 11.sp, color = Color(0xFF78350F))
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = { MarketEngine.resumeTrading() },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Proceed with Trades", fontSize = 11.sp, color = Color.White)
-                            }
-                            OutlinedButton(
-                                onClick = { MarketEngine.stopTradingToday() },
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFDC2626)),
-                                border = BorderStroke(1.dp, Color(0xFFDC2626)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Stop for Today", fontSize = 11.sp)
-                            }
-                        }
-                    }
-                }
-            }
-        }
         // Subtabs Selector & Clear Trades action
         item {
             Card(
@@ -180,8 +142,8 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                 }
             } else {
                 item {
-                    val investedAmount = activeTrades.size * MarketEngine.ALLOCATION_PER_TRADE
-                    val runningPnl = activeTrades.sumOf { (it.currentPrice - it.entryPrice) * (MarketEngine.ALLOCATION_PER_TRADE / it.entryPrice) }
+                    val investedAmount = activeTrades.sumOf { it.allocatedAmount }
+                    val runningPnl = activeTrades.sumOf { it.profitAmount }
                     val realisedPnl = closedTrades.sumOf { it.profitAmount }
 
                     Card(
@@ -472,7 +434,7 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
             }
         }
 
-        // SEBI Disclaimer card at the bottom of AutoTrader page
+        // SEC / FINRA US Regulatory Disclaimer card at the bottom of AutoTrader page
         item {
             Spacer(modifier = Modifier.height(16.dp))
             Card(
@@ -484,7 +446,7 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
-                    text = "SEBI Disclaimer: I am not a SEBI registered analyst. All trade recommendations, automated/virtual trades, strategies, and content displayed here are strictly for educational and informational purposes only. Paper trading / virtual trading involves no real money, but actual trading involves market risks. Please consult a qualified financial advisor before making any investment decisions.",
+                    text = "SEC / FINRA Disclaimer: Pursuant to U.S. SEC and FINRA policy guidelines, all trade recommendations, automated algorithmic signals, virtual trades, strategies, and content displayed here are strictly for educational and informational purposes only. Not a SEC-registered investment advisor or broker-dealer. Paper trading / virtual trading involves no real financial risk, but actual trading of U.S. equities and options carries substantial risk of loss. Please consult a qualified financial advisor before making any investment decisions.",
                     fontSize = 9.5.sp,
                     color = Color(0xFF64748B),
                     lineHeight = 13.sp,

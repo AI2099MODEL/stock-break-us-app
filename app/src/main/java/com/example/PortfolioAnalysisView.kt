@@ -492,7 +492,7 @@ fun PortfolioAnalysisView(modifier: Modifier = Modifier) {
             )
         }
 
-        // SEBI Disclaimer Box (Shown at bottom of both tabs)
+        // SEC / FINRA US Regulatory Disclaimer Box (Shown at bottom of both tabs)
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -502,7 +502,7 @@ fun PortfolioAnalysisView(modifier: Modifier = Modifier) {
             shape = RoundedCornerShape(8.dp)
         ) {
             Text(
-                text = "SEBI Disclaimer: I am not a SEBI registered analyst. All trade recommendations, automated/virtual trades, strategies, and content displayed here are strictly for educational and informational purposes only. Paper trading / virtual trading involves no real money, but actual trading involves market risks. Please consult a qualified financial advisor before making any investment decisions.",
+                text = "SEC / FINRA Disclaimer: Pursuant to U.S. SEC and FINRA policy guidelines, all portfolio analysis, trade recommendations, automated/virtual trades, strategies, and content displayed here are strictly for educational and informational purposes only. Not a SEC-registered investment advisor or broker-dealer. Paper trading / virtual trading involves no real financial risk, but actual trading of U.S. equities and options involves substantial risk of loss. Please consult a qualified financial advisor before making any investment decisions.",
                 fontSize = 9.5.sp,
                 color = Color(0xFF64748B),
                 lineHeight = 13.sp,

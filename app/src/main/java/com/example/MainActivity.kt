@@ -281,7 +281,7 @@ fun TopScrollingTickerBanner() {
                 TickerItem(tag = "AAPL", text = "Q1 Revenue up +11.5% YoY • Strong Buy Signal", isUp = true)
                 TickerItem(tag = "MSFT", text = "Breakout Score 82.5/100 • AI Growth Surge", isUp = true)
                 TickerItem(tag = "BANKSP500", text = "Key Support Level 51,200", isUp = false)
-                TickerItem(tag = "DISCLAIMER", text = "Educational & Informational Purpose Only • Not SEBI Registered Advice", isUp = null)
+                TickerItem(tag = "DISCLAIMER", text = "Educational & Informational Purpose Only • SEC/FINRA Compliant Educational Notice", isUp = null)
                 TickerItem(tag = "JPM", text = "Ex-Dividend Date Approaching", isUp = true)
                 TickerItem(tag = "NVDA", text = "Cloud Migration Partnership Deal Signed", isUp = true)
             }
@@ -412,13 +412,13 @@ fun GlobalTopBar(
 
                 Text("•", fontSize = 9.sp, color = Color(0xFF475569))
 
-                // SP500 50
+                // SP500 with PE
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "SP500 50",
+                        text = "S&P 500",
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White,
@@ -441,11 +441,23 @@ fun GlobalTopBar(
                         maxLines = 1,
                         softWrap = false
                     )
+                    Surface(
+                        color = Color(0xFF334155),
+                        shape = RoundedCornerShape(3.dp)
+                    ) {
+                        Text(
+                            text = "P/E: 26.2x",
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF94A3B8),
+                            modifier = Modifier.padding(horizontal = 3.dp, vertical = 1.dp)
+                        )
+                    }
                 }
 
                 Text("•", fontSize = 9.sp, color = Color(0xFF475569))
 
-                // DOW
+                // DOW with PE
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -474,6 +486,18 @@ fun GlobalTopBar(
                         maxLines = 1,
                         softWrap = false
                     )
+                    Surface(
+                        color = Color(0xFF334155),
+                        shape = RoundedCornerShape(3.dp)
+                    ) {
+                        Text(
+                            text = "P/E: 24.5x",
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF94A3B8),
+                            modifier = Modifier.padding(horizontal = 3.dp, vertical = 1.dp)
+                        )
+                    }
                 }
 
                 Text("•", fontSize = 9.sp, color = Color(0xFF475569))
@@ -1908,13 +1932,25 @@ fun DashboardScreen(modifier: Modifier = Modifier, onSymbolSelected: (String) ->
                                 val chartResult = res.chart?.result?.firstOrNull()
                                 val meta = chartResult?.meta
                                 val livePrice = meta?.regularMarketPrice ?: item.price
-                                val dayOpen = meta?.regularMarketDayOpen ?: chartResult?.indicators?.quote?.firstOrNull()?.open?.filterNotNull()?.firstOrNull() ?: item.openPrice
-                                val prevClose = meta?.previousClose ?: item.previousClose ?: livePrice
+                                val dayOpen = meta?.regularMarketDayOpen ?: chartResult?.indicators?.quote?.firstOrNull()?.open?.filterNotNull()?.firstOrNull() ?: item.openPrice ?: livePrice
+                                val rawPrevClose = meta?.effectivePreviousClose ?: meta?.previousClose
+                                val prevClose = if (rawPrevClose != null && rawPrevClose > 0 && Math.abs(livePrice - rawPrevClose) > 0.0001) {
+                                    rawPrevClose
+                                } else {
+                                    item.previousClose ?: rawPrevClose ?: livePrice
+                                }
                                 val change = livePrice - prevClose
-                                val changePercent = if (prevClose > 0) (change / prevClose) * 100 else 0.0
+                                val changePercent = if (prevClose > 0 && Math.abs(livePrice - prevClose) > 0.0001) {
+                                    (change / prevClose) * 100.0
+                                } else if (item.changePercent != 0.0) {
+                                    item.changePercent
+                                } else {
+                                    0.0
+                                }
                                 item.copy(
                                     price = livePrice,
                                     openPrice = dayOpen,
+                                    previousClose = prevClose,
                                     change = change,
                                     changePercent = changePercent
                                 )

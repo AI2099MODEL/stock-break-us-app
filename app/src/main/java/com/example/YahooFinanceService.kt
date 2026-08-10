@@ -30,11 +30,16 @@ data class ChartData(
 data class ChartMeta(
     val regularMarketPrice: Double?,
     val regularMarketDayOpen: Double? = null,
-    val symbol: String?,
-    val previousClose: Double?,
-    val shortName: String?,
-    val longName: String?
-)
+    val symbol: String? = null,
+    val previousClose: Double? = null,
+    val chartPreviousClose: Double? = null,
+    val regularMarketPreviousClose: Double? = null,
+    val shortName: String? = null,
+    val longName: String? = null
+) {
+    val effectivePreviousClose: Double?
+        get() = previousClose ?: chartPreviousClose ?: regularMarketPreviousClose
+}
 
 @JsonClass(generateAdapter = true)
 data class ChartIndicators(

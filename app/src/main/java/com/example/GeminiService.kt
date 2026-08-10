@@ -384,7 +384,7 @@ data class PortfolioAnalysisResult(
     val holdingRecommendations: List<PortfolioHoldingRecommendation>,
     val strategicActionPlan: List<String>,
     val rawResponse: String = "",
-    val disclaimerText: String = "DISCLAIMER: This AI Portfolio Analysis is strictly for educational and informational purposes only. It does not constitute SEBI-registered investment advice or financial planning. Please consult a certified SEBI-registered financial advisor before making actual buy, sell, or allocation decisions."
+    val disclaimerText: String = "DISCLAIMER: This AI Portfolio Analysis is strictly for educational and informational purposes only pursuant to U.S. SEC and CFTC policy guidelines. It does not constitute SEC-registered investment advice or financial planning. Please consult a licensed financial advisor or SEC-registered investment advisor before making actual buy, sell, or allocation decisions."
 )
 
 object GeminiPortfolioAnalyzer {
