@@ -66,15 +66,15 @@ class MyApplication : Application() {
             android.util.Log.e("MyApplication", "Workers/MarketEngine init error: ${e.message}")
         }
         
-        // Clear all previous trades, profit logs, and scanned breakouts for fresh trading reset starting tomorrow
+        // Clear all previous trades, profit logs, and scanned breakouts for complete fresh trading reset
         val prefs = getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("fresh_trade_reset_v6", false)) {
+        if (!prefs.getBoolean("fresh_trade_reset_v10", false)) {
             CoroutineScope(Dispatchers.IO).launch {
                 database.virtualTradeDao().clearAllTrades()
                 database.profitLogDao().clearAllLogs()
                 database.scannedBreakoutDao().clearAll()
                 MarketEngine.engineLogs.value = emptyList()
-                prefs.edit().putBoolean("fresh_trade_reset_v6", true).apply()
+                prefs.edit().putBoolean("fresh_trade_reset_v10", true).apply()
             }
         }
     }

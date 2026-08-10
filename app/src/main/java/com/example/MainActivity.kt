@@ -172,7 +172,7 @@ fun AppMainHeaderRow() {
     val activePnl = virtualTrades.filter { it.status == "ACTIVE" }.sumOf { it.profitAmount }
     val totalAiPnl = closedPnl + activePnl
 
-    val displayPnl = if (virtualTrades.isNotEmpty()) totalAiPnl else 2845.50
+    val displayPnl = totalAiPnl
     val isPositive = displayPnl >= 0.0
     val formattedPnl = if (isPositive) {
         "+$${String.format(Locale.US, "%,.2f", displayPnl)}"
