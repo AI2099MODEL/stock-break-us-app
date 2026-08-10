@@ -5,6 +5,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -400,74 +402,12 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                 }
             }
         } else if (subTab == "PERFORMANCE") {
-            // Header for Real-time Engine Activity Logs
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(10.dp).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Default.Terminal, contentDescription = null, modifier = Modifier.size(15.dp), tint = Color(0xFF7C3AED))
-                            Text("Real-Time AI Engine Live Logs", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFFDCFCE7),
-                            border = BorderStroke(1.dp, Color(0xFF86EFAC))
-                        ) {
-                            Text(
-                                text = "LIVE STREAM",
-                                fontSize = 8.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF166534),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (liveEngineLogs.isEmpty()) {
-                item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, Color(0xFFE2E8F0))
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Icon(Icons.Default.Memory, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(28.dp))
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text("Engine Active & Scanning", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text("Live signal scans, breakout entries, profit bookings, and auto option square-offs will be logged here in real time.", fontSize = 10.sp, color = Color(0xFF64748B), textAlign = TextAlign.Center)
-                        }
-                    }
-                }
-            } else {
-                items(liveEngineLogs) { logText ->
-                    EngineLogCardItem(logText = logText)
-                }
-            }
-
-            if (profitLogs.isNotEmpty()) {
-                item {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Daily Aggregated P&L Reports", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569), modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-                }
-                items(profitLogs, key = { it.id }) { log ->
-                    PerformanceLogCardItem(log = log)
-                }
+                CalendarPerformanceView(
+                    profitLogs = profitLogs,
+                    closedTrades = closedTrades,
+                    liveEngineLogs = liveEngineLogs
+                )
             }
         }
 
@@ -1004,5 +944,389 @@ fun getMarketCloseCountdownText(): String {
         val hrs = totalSecsLeft / 3600
         val mins = (totalSecsLeft % 3600) / 60
         if (hrs > 0) "${hrs}h ${mins}m left" else "${mins}m left"
+    }
+}
+
+@Composable
+fun EmptyStateCard(title: String, description: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        shape = RoundedCornerShape(10.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(Icons.Default.EventNote, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(28.dp))
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(description, fontSize = 10.sp, color = Color(0xFF64748B), textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+fun CalendarPerformanceView(
+    profitLogs: List<ProfitLog>,
+    closedTrades: List<VirtualTrade>,
+    liveEngineLogs: List<String>
+) {
+    var calendarMode by remember { mutableStateOf("DAILY") } // "DAILY", "WEEKLY", "MONTHLY", "ENGINE_LOGS"
+    var selectedCalendarDate by remember { mutableStateOf(Calendar.getInstance()) }
+    var selectedDayNumber by remember { mutableStateOf<Int?>(Calendar.getInstance().get(Calendar.DAY_OF_MONTH)) }
+
+    val sdfYearMonth = remember { SimpleDateFormat("MMMM yyyy", Locale.US) }
+    val sdfDayKey = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
+
+    val dailyPnlMap = remember(closedTrades, profitLogs) {
+        val map = mutableMapOf<String, Double>()
+        closedTrades.forEach { trade ->
+            trade.exitTime?.let { time ->
+                val dateStr = sdfDayKey.format(Date(time))
+                map[dateStr] = (map[dateStr] ?: 0.0) + trade.profitAmount
+            }
+        }
+        profitLogs.forEach { log ->
+            map[log.dateString] = log.profitAmount
+        }
+        map
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFFAF5FF)),
+            border = BorderStroke(1.dp, Color(0xFFE9D5FF)),
+            shape = RoundedCornerShape(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(10.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("P&L Calendar & Live Trading Logs", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
+                    Text("Fresh trading start enabled for tomorrow", fontSize = 9.5.sp, color = Color(0xFF64748B))
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFFF1F5F9))
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            listOf("DAILY" to "Daily Calendar", "WEEKLY" to "Weekly", "MONTHLY" to "Monthly", "ENGINE_LOGS" to "Live Logs").forEach { (key, label) ->
+                val isSelected = calendarMode == key
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (isSelected) Color.White else Color.Transparent)
+                        .clickable { calendarMode = key }
+                        .padding(vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        fontSize = 9.5.sp,
+                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                        color = if (isSelected) Color(0xFF7C3AED) else Color(0xFF64748B)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        when (calendarMode) {
+            "DAILY" -> {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    val newCal = selectedCalendarDate.clone() as Calendar
+                                    newCal.add(Calendar.MONTH, -1)
+                                    selectedCalendarDate = newCal
+                                    selectedDayNumber = null
+                                },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(Icons.Default.ChevronLeft, contentDescription = "Prev Month", tint = Color(0xFF475569))
+                            }
+
+                            Text(
+                                text = sdfYearMonth.format(selectedCalendarDate.time),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF0F172A)
+                            )
+
+                            IconButton(
+                                onClick = {
+                                    val newCal = selectedCalendarDate.clone() as Calendar
+                                    newCal.add(Calendar.MONTH, 1)
+                                    selectedCalendarDate = newCal
+                                    selectedDayNumber = null
+                                },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(Icons.Default.ChevronRight, contentDescription = "Next Month", tint = Color(0xFF475569))
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            listOf("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT").forEach { dayName ->
+                                Text(
+                                    text = dayName,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF94A3B8),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        val cal = selectedCalendarDate.clone() as Calendar
+                        cal.set(Calendar.DAY_OF_MONTH, 1)
+                        val firstDayOfWeek = cal.get(Calendar.DAY_OF_WEEK) - 1
+                        val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+                        val totalCells = firstDayOfWeek + daysInMonth
+                        val rows = (totalCells + 6) / 7
+
+                        val year = cal.get(Calendar.YEAR)
+                        val month = cal.get(Calendar.MONTH)
+
+                        for (r in 0 until rows) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                for (c in 0 until 7) {
+                                    val cellIndex = r * 7 + c
+                                    val dayNum = cellIndex - firstDayOfWeek + 1
+
+                                    if (dayNum in 1..daysInMonth) {
+                                        val dayCal = Calendar.getInstance()
+                                        dayCal.set(year, month, dayNum)
+                                        val dateStr = sdfDayKey.format(dayCal.time)
+                                        val pnl = dailyPnlMap[dateStr]
+                                        val isSelected = selectedDayNumber == dayNum
+
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(42.dp)
+                                                .padding(1.5.dp)
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(
+                                                    when {
+                                                        isSelected -> Color(0xFFEDE9FE)
+                                                        pnl != null && pnl > 0 -> Color(0xFFDCFCE7)
+                                                        pnl != null && pnl < 0 -> Color(0xFFFEE2E2)
+                                                        else -> Color(0xFFF8FAFC)
+                                                    }
+                                                )
+                                                .border(
+                                                    width = if (isSelected) 1.5.dp else 0.5.dp,
+                                                    color = when {
+                                                        isSelected -> Color(0xFF7C3AED)
+                                                        pnl != null && pnl > 0 -> Color(0xFF86EFAC)
+                                                        pnl != null && pnl < 0 -> Color(0xFFFCA5A5)
+                                                        else -> Color(0xFFE2E8F0)
+                                                    },
+                                                    shape = RoundedCornerShape(6.dp)
+                                                )
+                                                .clickable { selectedDayNumber = dayNum },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Text(
+                                                    text = "$dayNum",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                                                    color = if (isSelected) Color(0xFF6D28D9) else Color(0xFF1E293B)
+                                                )
+                                                if (pnl != null) {
+                                                    Text(
+                                                        text = "${if (pnl >= 0) "+" else ""}$${String.format("%.0f", pnl)}",
+                                                        fontSize = 7.5.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        color = if (pnl >= 0) Color(0xFF15803D) else Color(0xFFB91C1C)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                if (selectedDayNumber != null) {
+                    val dayCal = selectedCalendarDate.clone() as Calendar
+                    dayCal.set(Calendar.DAY_OF_MONTH, selectedDayNumber!!)
+                    val selectedDateStr = sdfDayKey.format(dayCal.time)
+                    val pnlForDay = dailyPnlMap[selectedDateStr]
+
+                    Text(
+                        text = "Results for ${SimpleDateFormat("EEEE, dd MMM yyyy", Locale.US).format(dayCal.time)}",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF475569)
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    if (pnlForDay == null) {
+                        EmptyStateCard("No Trades Executed On This Day", "Trading records are wiped clean and ready for tomorrow's live trading session.")
+                    } else {
+                        val matchingTrades = closedTrades.filter { trade ->
+                            trade.exitTime?.let { sdfDayKey.format(Date(it)) == selectedDateStr } ?: false
+                        }
+                        matchingTrades.forEach { trade ->
+                            ClosedTradeCardItem(trade = trade)
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
+                    }
+                }
+            }
+
+            "WEEKLY" -> {
+                val weeklyGroups = remember(closedTrades) {
+                    val map = mutableMapOf<String, MutableList<VirtualTrade>>()
+                    val sdfWeek = SimpleDateFormat("'Week' w, yyyy", Locale.US)
+                    closedTrades.forEach { trade ->
+                        trade.exitTime?.let {
+                            val weekStr = sdfWeek.format(Date(it))
+                            map.getOrPut(weekStr) { mutableListOf() }.add(trade)
+                        }
+                    }
+                    map
+                }
+
+                if (weeklyGroups.isEmpty()) {
+                    EmptyStateCard("No Weekly Trade History", "Clean slate active. Weekly performance logs will accumulate automatically starting tomorrow.")
+                } else {
+                    weeklyGroups.forEach { (weekLabel, trades) ->
+                        val netPnl = trades.sumOf { it.profitAmount }
+                        val winCount = trades.count { it.status == "PROFIT_BOOKED" }
+                        val winRatePct = if (trades.isNotEmpty()) (winCount * 100) / trades.size else 0
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(weekLabel, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                                    Text("${trades.size} Trades • $winRatePct% Win Rate", fontSize = 10.sp, color = Color(0xFF64748B))
+                                }
+                                Text(
+                                    text = "${if (netPnl >= 0) "+" else ""}$${String.format("%,.2f", netPnl)}",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (netPnl >= 0) Color(0xFF16A34A) else Color(0xFFDC2626)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            "MONTHLY" -> {
+                val monthlyGroups = remember(closedTrades) {
+                    val map = mutableMapOf<String, MutableList<VirtualTrade>>()
+                    val sdfMonth = SimpleDateFormat("MMMM yyyy", Locale.US)
+                    closedTrades.forEach { trade ->
+                        trade.exitTime?.let {
+                            val monthStr = sdfMonth.format(Date(it))
+                            map.getOrPut(monthStr) { mutableListOf() }.add(trade)
+                        }
+                    }
+                    map
+                }
+
+                if (monthlyGroups.isEmpty()) {
+                    EmptyStateCard("No Monthly Performance History", "Clean slate active. Monthly summary reports will accumulate automatically starting tomorrow.")
+                } else {
+                    monthlyGroups.forEach { (monthLabel, trades) ->
+                        val netPnl = trades.sumOf { it.profitAmount }
+                        val winCount = trades.count { it.status == "PROFIT_BOOKED" }
+                        val winRatePct = if (trades.isNotEmpty()) (winCount * 100) / trades.size else 0
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(monthLabel, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                                    Text("${trades.size} Completed Trades • $winRatePct% Win Rate", fontSize = 10.sp, color = Color(0xFF64748B))
+                                }
+                                Text(
+                                    text = "${if (netPnl >= 0) "+" else ""}$${String.format("%,.2f", netPnl)}",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (netPnl >= 0) Color(0xFF16A34A) else Color(0xFFDC2626)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            "ENGINE_LOGS" -> {
+                if (liveEngineLogs.isEmpty()) {
+                    EmptyStateCard("Engine Active & Scanning", "Live signal scans, breakout entries, profit bookings, and auto option square-offs will be logged here in real time.")
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        liveEngineLogs.forEach { logText ->
+                            EngineLogCardItem(logText = logText)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
