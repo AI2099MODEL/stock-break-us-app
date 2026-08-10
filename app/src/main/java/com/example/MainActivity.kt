@@ -1,6 +1,7 @@
 package com.example
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import coil.compose.AsyncImage
 import androidx.compose.ui.draw.clip
@@ -1980,100 +1981,111 @@ fun DashboardScreen(modifier: Modifier = Modifier, onSymbolSelected: (String) ->
             shape = RoundedCornerShape(10.dp),
             border = BorderStroke(1.dp, Color(0xFFE2E8F0))
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                // Breakouts button
-                val isBreakoutsSelected = activeSubTab == "BREAKOUTS"
-                Surface(
-                    onClick = { activeSubTab = "BREAKOUTS" },
-                    modifier = Modifier.weight(1f),
-                    color = if (isBreakoutsSelected) Color(0xFFEDE9FE) else Color.Transparent,
-                    shape = RoundedCornerShape(8.dp)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                // Light USA background illustration
+                Image(
+                    painter = painterResource(id = R.drawable.ic_usa_menu_bg),
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.20f
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Box(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
+                    // Breakouts button
+                    val isBreakoutsSelected = activeSubTab == "BREAKOUTS"
+                    Surface(
+                        onClick = { activeSubTab = "BREAKOUTS" },
+                        modifier = Modifier.weight(1f),
+                        color = if (isBreakoutsSelected) Color(0xFFEDE9FE) else Color.Transparent,
+                        shape = RoundedCornerShape(8.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.TrendingUp,
-                                contentDescription = null,
-                                tint = if (isBreakoutsSelected) Color(0xFF7C3AED) else Color(0xFF64748B),
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                "Top Breakouts",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isBreakoutsSelected) Color(0xFF7C3AED) else Color(0xFF64748B)
-                            )
+                        Box(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.TrendingUp,
+                                    contentDescription = null,
+                                    tint = if (isBreakoutsSelected) Color(0xFF7C3AED) else Color(0xFF64748B),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    "Top Breakouts",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isBreakoutsSelected) Color(0xFF7C3AED) else Color(0xFF64748B)
+                                )
+                            }
                         }
                     }
-                }
 
-                // Auto Trader button
-                val isAutoTraderSelected = activeSubTab == "AUTOTRADER"
-                Surface(
-                    onClick = { activeSubTab = "AUTOTRADER" },
-                    modifier = Modifier.weight(1f),
-                    color = if (isAutoTraderSelected) Color(0xFFEDE9FE) else Color.Transparent,
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
+                    // Auto Trader button
+                    val isAutoTraderSelected = activeSubTab == "AUTOTRADER"
+                    Surface(
+                        onClick = { activeSubTab = "AUTOTRADER" },
+                        modifier = Modifier.weight(1f),
+                        color = if (isAutoTraderSelected) Color(0xFFEDE9FE) else Color.Transparent,
+                        shape = RoundedCornerShape(8.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.AutoGraph,
-                                contentDescription = null,
-                                tint = if (isAutoTraderSelected) Color(0xFF7C3AED) else Color(0xFF64748B),
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                "AI Signals",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isAutoTraderSelected) Color(0xFF7C3AED) else Color(0xFF64748B),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                        Box(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.AutoGraph,
+                                    contentDescription = null,
+                                    tint = if (isAutoTraderSelected) Color(0xFF7C3AED) else Color(0xFF64748B),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    "AI Signals",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isAutoTraderSelected) Color(0xFF7C3AED) else Color(0xFF64748B),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
-                }
 
-                // Analysis button
-                val isSingleStockSelected = activeSubTab == "ANALYSIS"
-                Surface(
-                    onClick = { activeSubTab = "ANALYSIS" },
-                    modifier = Modifier.weight(1f),
-                    color = if (isSingleStockSelected) Color(0xFFEDE9FE) else Color.Transparent,
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
+                    // Analysis button
+                    val isSingleStockSelected = activeSubTab == "ANALYSIS"
+                    Surface(
+                        onClick = { activeSubTab = "ANALYSIS" },
+                        modifier = Modifier.weight(1f),
+                        color = if (isSingleStockSelected) Color(0xFFEDE9FE) else Color.Transparent,
+                        shape = RoundedCornerShape(8.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.ShowChart,
-                                contentDescription = null,
-                                tint = if (isSingleStockSelected) Color(0xFF7C3AED) else Color(0xFF64748B),
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                "Analysis",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isSingleStockSelected) Color(0xFF7C3AED) else Color(0xFF64748B)
-                            )
+                        Box(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.ShowChart,
+                                    contentDescription = null,
+                                    tint = if (isSingleStockSelected) Color(0xFF7C3AED) else Color(0xFF64748B),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    "Analysis",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isSingleStockSelected) Color(0xFF7C3AED) else Color(0xFF64748B)
+                                )
+                            }
                         }
                     }
                 }
