@@ -68,35 +68,29 @@ data class HoldingPriceData(
 )
 
 val BROKER_OPTIONS = listOf(
-    "Dhan",
-    "Robinhood",
-    "Fidelity",
     "Charles Schwab",
+    "Fidelity",
+    "Robinhood",
     "E-Trade",
     "Interactive Brokers",
-    "Paytm Money",
-    "Kotak Securities",
-    "Motilal Oswal",
     "Vanguard",
-    "Sharekhan",
-    "5Paisa",
+    "TD Ameritrade",
+    "Webull",
+    "Merrill Edge",
     "Other"
 )
 
 fun getBrokerLogoUrl(broker: String): String {
     val domain = when (broker.trim().lowercase()) {
-        "dhan" -> "dhan.co"
-        "robinhood" -> "robinhood.com"
+        "schwab", "charles schwab" -> "schwab.com"
         "fidelity" -> "fidelity.com"
-        "schwab" -> "schwab.com"
+        "robinhood" -> "robinhood.com"
         "etrade", "e-trade" -> "etrade.com"
         "interactive brokers", "ibkr" -> "interactivebrokers.com"
-        "paytm money", "paytm" -> "paytmmoney.com"
-        "kotak securities", "kotak" -> "kotaksecurities.com"
-        "motilal oswal", "motilal" -> "motilaloswal.com"
         "vanguard" -> "vanguard.com"
-        "sharekhan" -> "sharekhan.com"
-        "5paisa" -> "5paisa.com"
+        "td ameritrade", "tdameritrade" -> "tdameritrade.com"
+        "webull" -> "webull.com"
+        "merrill edge", "merrill" -> "merrilledge.com"
         else -> ""
     }
     return if (domain.isNotEmpty()) "https://www.google.com/s2/favicons?domain=$domain&sz=128" else ""
@@ -106,18 +100,15 @@ fun getBrokerLogoUrl(broker: String): String {
 fun BrokerBadge(broker: String, modifier: Modifier = Modifier) {
     val logoUrl = getBrokerLogoUrl(broker)
     val (letter, bg) = when (broker.trim().lowercase()) {
-        "dhan" -> Pair("D", Color(0xFF00D09C))
-        "robinhood" -> Pair("R", Color(0xFF387ED1))
-        "fidelity" -> Pair("F", Color(0xFF00D09C))
-        "schwab" -> Pair("S", Color(0xFF6E41E2))
-        "etrade", "e-trade" -> Pair("E", Color(0xFF0052CC))
-        "interactive brokers", "ibkr" -> Pair("I", Color(0xFFF37023))
-        "paytm money", "paytm" -> Pair("P", Color(0xFF002E6E))
-        "kotak securities", "kotak" -> Pair("K", Color(0xFFDA251C))
-        "motilal oswal", "motilal" -> Pair("M", Color(0xFFEE232A))
-        "vanguard" -> Pair("V", Color(0xFF004B8D))
-        "sharekhan" -> Pair("S", Color(0xFFED1C24))
-        "5paisa" -> Pair("5", Color(0xFF003087))
+        "schwab", "charles schwab" -> Pair("S", Color(0xFF00A0DF))
+        "fidelity" -> Pair("F", Color(0xFF00875A))
+        "robinhood" -> Pair("R", Color(0xFF00C805))
+        "etrade", "e-trade" -> Pair("E", Color(0xFF663399))
+        "interactive brokers", "ibkr" -> Pair("I", Color(0xFFE2231A))
+        "vanguard" -> Pair("V", Color(0xFF990000))
+        "td ameritrade", "tdameritrade" -> Pair("T", Color(0xFF007C32))
+        "webull" -> Pair("W", Color(0xFF1E88E5))
+        "merrill edge", "merrill" -> Pair("M", Color(0xFF002244))
         else -> Pair(broker.take(1).uppercase().ifBlank { "O" }, Color(0xFF64748B))
     }
 

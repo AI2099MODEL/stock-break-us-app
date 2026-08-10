@@ -204,11 +204,11 @@ fun NewsScreen(modifier: Modifier = Modifier) {
             isRefreshingVideos = true
             try {
                 val fetched = withContext(Dispatchers.IO) {
-                    val d1 = async { fetchYouTubeChannelVideos("UCEzHCpvFWoF85UabbzKTkOQ", "Dhan", "DHAN LATEST", Color(0xFF5B21B6)) }
+                    val d1 = async { fetchYouTubeChannelVideos("UCEAZeUIeJs0ijQiqTC5Wg6w", "CNBC", "CNBC LATEST", Color(0xFF0284C7)) }
                     val d2 = async { fetchYouTubeChannelVideos("UCw5TLrz3qADabwezTEcOmgQ", "Fidelity", "FIDELITY LATEST", Color(0xFF00D09C)) }
-                    val d3 = async { fetchYouTubeChannelVideos("UCkXopQ3ubd-rnXnStZqCl2w", "Zee Business", "ZEE BIZ LATEST", Color(0xFFDC2626)) }
-                    val d4 = async { fetchYouTubeChannelVideos("UCQIycDaLsBpMKjOCeaKUYVg", "CNBC Awaaz", "CNBC AWAAZ", Color(0xFF0284C7)) }
-                    val d5 = async { fetchYouTubeChannelVideos("UCD3CdwT8lTCe5ZGHbUBxmWA", "ET Now Swadesh", "ET NOW SWADESH", Color(0xFFD97706)) }
+                    val d3 = async { fetchYouTubeChannelVideos("UCvJJ_dzjViJCoLf5uKUTwoA", "Bloomberg Tech", "BLOOMBERG TECH", Color(0xFF2563EB)) }
+                    val d4 = async { fetchYouTubeChannelVideos("UC43vP6323_y7x_96Lw4L75A", "Yahoo Finance", "YAHOO FINANCE", Color(0xFF7C3AED)) }
+                    val d5 = async { fetchYouTubeChannelVideos("UC16niRr50-MSBwiO3YDb3RA", "WSJ Markets", "WSJ MARKETS", Color(0xFFD97706)) }
                     val all = listOf(d1.await(), d2.await(), d3.await(), d4.await(), d5.await()).flatten()
                     all.distinctBy { it.videoId }.sortedByDescending { it.pubDateMs }
                 }
@@ -240,8 +240,8 @@ fun NewsScreen(modifier: Modifier = Modifier) {
     val filteredNews = remember(newsList, selectedNewsCategory) {
         when (selectedNewsCategory) {
             "S&P 500 & Dow" -> newsList.filter { it.category.contains("S&P 500", ignoreCase = true) || it.title.contains("S&P 500", ignoreCase = true) || it.title.contains("Dow", ignoreCase = true) }
-            "Corporate & Q3" -> newsList.filter { it.category.contains("Corporate", ignoreCase = true) || it.category.contains("Q3", ignoreCase = true) || it.title.contains("Corporate", ignoreCase = true) || it.title.contains("Q3", ignoreCase = true) }
-            "FII/DII", "FII / DII" -> newsList.filter { it.category.contains("FII", ignoreCase = true) || it.title.contains("FII", ignoreCase = true) || it.title.contains("DII", ignoreCase = true) }
+            "Corporate & Q3" -> newsList.filter { it.category.contains("Corporate", ignoreCase = true) || it.category.contains("Q3", ignoreCase = true) || it.title.contains("Corporate", ignoreCase = true) || it.title.contains("Earnings", ignoreCase = true) }
+            "FII/DII", "FII / DII" -> newsList.filter { it.category.contains("Institutional", ignoreCase = true) || it.category.contains("FII", ignoreCase = true) || it.title.contains("Institutional", ignoreCase = true) || it.title.contains("Flows", ignoreCase = true) }
             else -> newsList
         }
     }
@@ -250,10 +250,11 @@ fun NewsScreen(modifier: Modifier = Modifier) {
         videoList.filter { video ->
             video.id !in removedVideoIds &&
             when (selectedVideoCategory) {
-                "DHAN" -> video.channel.contains("Dhan", ignoreCase = true) || video.tag.contains("DHAN", ignoreCase = true)
+                "CNBC" -> video.channel.contains("CNBC", ignoreCase = true) || video.tag.contains("CNBC", ignoreCase = true)
                 "FIDELITY" -> video.channel.contains("Fidelity", ignoreCase = true) || video.tag.contains("FIDELITY", ignoreCase = true)
-                "ZEE BIZ" -> video.channel.contains("Zee", ignoreCase = true) || video.tag.contains("ZEE", ignoreCase = true)
-                "CNBC AWAAZ" -> video.channel.contains("CNBC", ignoreCase = true) || video.channel.contains("Awaaz", ignoreCase = true)
+                "BLOOMBERG" -> video.channel.contains("Bloomberg", ignoreCase = true) || video.tag.contains("BLOOMBERG", ignoreCase = true)
+                "YAHOO" -> video.channel.contains("Yahoo", ignoreCase = true) || video.tag.contains("YAHOO", ignoreCase = true)
+                "WSJ" -> video.channel.contains("WSJ", ignoreCase = true) || video.tag.contains("WSJ", ignoreCase = true)
                 else -> true
             }
         }
@@ -465,29 +466,27 @@ fun NewsScreen(modifier: Modifier = Modifier) {
 fun getPublisherDomain(source: String, articleUrl: String = ""): String {
     val s = source.lowercase(Locale.ROOT)
     return when {
-        s.contains("economic") || s.contains("et ") -> "economictimes.indiatimes.com"
-        s.contains("cnbc") -> "cnbctv18.com"
-        s.contains("moneycontrol") -> "moneycontrol.com"
-        s.contains("mint") -> "livemint.com"
-        s.contains("zee") -> "zeebiz.com"
-        s.contains("business line") || s.contains("businessline") -> "thehindubusinessline.com"
-        s.contains("business standard") -> "business-standard.com"
-        s.contains("ndtv") -> "ndtv.com"
-        s.contains("financial express") -> "financialexpress.com"
-        s.contains("reuters") -> "reuters.com"
+        s.contains("wall street") || s.contains("wsj") -> "wsj.com"
+        s.contains("cnbc") -> "cnbc.com"
         s.contains("bloomberg") -> "bloomberg.com"
-        s.contains("times") -> "timesofindia.indiatimes.com"
-        s.contains("express") -> "wsj.com"
+        s.contains("reuters") -> "reuters.com"
+        s.contains("marketwatch") -> "marketwatch.com"
+        s.contains("barron") -> "barrons.com"
+        s.contains("yahoo") -> "finance.yahoo.com"
+        s.contains("investor") || s.contains("ibd") -> "investors.com"
+        s.contains("seeking") -> "seekingalpha.com"
+        s.contains("fool") || s.contains("motley") -> "fool.com"
+        s.contains("forbes") -> "forbes.com"
         else -> {
             if (articleUrl.isNotBlank()) {
                 try {
                     val host = java.net.URI(articleUrl).host
-                    if (!host.isNullOrBlank() && !host.contains("google")) host else "economictimes.indiatimes.com"
+                    if (!host.isNullOrBlank() && !host.contains("google")) host else "wsj.com"
                 } catch (e: Exception) {
-                    "economictimes.indiatimes.com"
+                    "wsj.com"
                 }
             } else {
-                "economictimes.indiatimes.com"
+                "wsj.com"
             }
         }
     }
@@ -501,16 +500,16 @@ fun getPublisherLogoUrl(source: String, articleUrl: String = ""): String {
 fun getPublisherBadgeInfo(source: String): Pair<Color, String> {
     val s = source.lowercase(Locale.ROOT)
     return when {
-        s.contains("economic") || s.contains("et ") || s.contains("times") -> Pair(Color(0xFFDC2626), "ET")
+        s.contains("wall street") || s.contains("wsj") -> Pair(Color(0xFF0F172A), "WSJ")
         s.contains("cnbc") -> Pair(Color(0xFF0284C7), "CNBC")
-        s.contains("moneycontrol") -> Pair(Color(0xFFEA580C), "MC")
-        s.contains("mint") -> Pair(Color(0xFF0D9488), "MINT")
-        s.contains("zee") -> Pair(Color(0xFFB91C1C), "ZEE")
-        s.contains("business standard") -> Pair(Color(0xFF7C3AED), "BS")
-        s.contains("ndtv") -> Pair(Color(0xFF1E3A8A), "NDTV")
-        s.contains("financial express") -> Pair(Color(0xFF2563EB), "FE")
+        s.contains("bloomberg") -> Pair(Color(0xFF1E293B), "BBG")
         s.contains("reuters") -> Pair(Color(0xFFD97706), "RTRS")
-        s.contains("bloomberg") -> Pair(Color(0xFF000000), "BBG")
+        s.contains("marketwatch") -> Pair(Color(0xFF166534), "MW")
+        s.contains("barron") -> Pair(Color(0xFF854D0E), "BRN")
+        s.contains("yahoo") -> Pair(Color(0xFF7C3AED), "YHOO")
+        s.contains("investor") || s.contains("ibd") -> Pair(Color(0xFF0284C7), "IBD")
+        s.contains("seeking") -> Pair(Color(0xFFC2410C), "SA")
+        s.contains("fool") || s.contains("motley") -> Pair(Color(0xFF4338CA), "TMF")
         else -> Pair(Color(0xFF475569), source.take(2).uppercase(Locale.ROOT))
     }
 }
@@ -518,18 +517,16 @@ fun getPublisherBadgeInfo(source: String): Pair<Color, String> {
 fun getArticleTickerTag(article: NewsArticle): String {
     val text = (article.title + " " + article.source + " " + article.category).uppercase(Locale.ROOT)
     return when {
-        text.contains("SP500") -> "SP500"
+        text.contains("SP500") || text.contains("S&P 500") -> "S&P 500"
         text.contains("DOW") -> "DOW"
-        text.contains("AAPL") -> "AAPL"
-        text.contains("MSFT") -> "MSFT"
-        text.contains("INFOSYS") -> "NVDA"
-        text.contains("TESLA") -> "TSLA"
-        text.contains("VEDANTA") -> "VEDL"
-        text.contains("RBI") -> "RBI"
-        text.contains("FED") -> "US FED"
-        text.contains("CNBC") -> "CNBC"
-        text.contains("ECONOMIC") -> "NTSK"
-        text.contains("ZEE") -> "Red TV"
+        text.contains("NASDAQ") -> "NASDAQ"
+        text.contains("AAPL") || text.contains("APPLE") -> "AAPL"
+        text.contains("MSFT") || text.contains("MICROSOFT") -> "MSFT"
+        text.contains("NVDA") || text.contains("NVIDIA") -> "NVDA"
+        text.contains("TSLA") || text.contains("TESLA") -> "TSLA"
+        text.contains("AMZN") || text.contains("AMAZON") -> "AMZN"
+        text.contains("GOOG") || text.contains("ALPHABET") -> "GOOGL"
+        text.contains("FED") || text.contains("RESERVE") -> "US FED"
         else -> "NYSE"
     }
 }
@@ -994,82 +991,82 @@ data class BrokerReferralItem(
 
 val BROKER_REFERRAL_LEST = listOf(
     BrokerReferralItem(
-        id = "dhan",
-        name = "Dhan",
-        logoDomain = "dhan.co",
-        tagline = "Lightning Fast Trading & Superfast APIs",
-        primaryColor = Color(0xFF00D09C),
-        referralUrl = "https://join.dhan.co/?invite=DNWSN47394",
+        id = "schwab",
+        name = "Charles Schwab",
+        logoDomain = "schwab.com",
+        tagline = "Leading US Brokerage & Thinkorswim Platform",
+        primaryColor = Color(0xFF00A0DF),
+        referralUrl = "https://www.schwab.com",
         features = listOf(
-            "Zero AMC & Free Account Opening",
-            "Trade directly on TradingView Charts",
-            "Option Trader app & Superfast APIs for Traders"
+            "$0 Commission on US Stocks & ETFs",
+            "Thinkorswim Pro Trading & Charting Platform",
+            "24/7 Customer Support & Wall Street Research"
         ),
         isRecommended = true
+    ),
+    BrokerReferralItem(
+        id = "fidelity",
+        name = "Fidelity Investments",
+        logoDomain = "fidelity.com",
+        tagline = "Top-Rated US Broker for Active & Long-Term Investors",
+        primaryColor = Color(0xFF00875A),
+        referralUrl = "https://www.fidelity.com",
+        features = listOf(
+            "Zero Account Minimums & $0 Commission US Trades",
+            "Fractional Share Trading (Stocks by the Slice)",
+            "Active Trader Pro & Industry-Leading Market Insights"
+        )
     ),
     BrokerReferralItem(
         id = "robinhood",
         name = "Robinhood",
         logoDomain = "robinhood.com",
-        tagline = "India's #1 Discount Brokerage",
-        primaryColor = Color(0xFF387ED1),
+        tagline = "Pioneer in Mobile Commission-Free Trading",
+        primaryColor = Color(0xFF00C805),
         referralUrl = "https://robinhood.com",
         features = listOf(
-            "Zero brokerage on Equity Delivery investments",
-            "Kite Web & Mobile platform with advanced charting",
-            "Direct Mutual Funds with zero commission"
+            "Instant Deposits & Intuitive Mobile Trading",
+            "24/7 US Equities & Options Market Access",
+            "High-Yield Cash Sweep Program Benefits"
         )
     ),
     BrokerReferralItem(
-        id = "fidelity",
-        name = "Fidelity",
-        logoDomain = "fidelity.com",
-        tagline = "Simple & Paperless Stock Investing",
-        primaryColor = Color(0xFF00D09C),
-        referralUrl = "https://fidelity.com",
+        id = "etrade",
+        name = "E*TRADE (Morgan Stanley)",
+        logoDomain = "etrade.com",
+        tagline = "Powerful Trading Tools & Options Analytics",
+        primaryColor = Color(0xFF663399),
+        referralUrl = "https://us.etrade.com",
         features = listOf(
-            "100% Paperless online account opening",
-            "Zero account maintenance charge option",
-            "Stocks, F&O, Mutual Funds & ETFs in one place"
+            "Power E*TRADE Platform & Options Chain",
+            "$0 Stock & ETF Online Commissions",
+            "Comprehensive Investor Education & Research"
         )
     ),
     BrokerReferralItem(
-        id = "schwab",
-        name = "Charles Schwab",
-        logoDomain = "schwab.com",
-        tagline = "High Tech Platform for Active Traders",
-        primaryColor = Color(0xFF6E41E2),
-        referralUrl = "https://schwab.com",
+        id = "ibkr",
+        name = "Interactive Brokers (IBKR)",
+        logoDomain = "interactivebrokers.com",
+        tagline = "Pro Algorithmic Execution & Direct Market Access",
+        primaryColor = Color(0xFFE2231A),
+        referralUrl = "https://www.interactivebrokers.com",
         features = listOf(
-            "Free Demat & Trading account opening",
-            "Pro platform with Option Chain & Strategy Builder",
-            "Smart order routing & low latency execution"
+            "Industry-Lowest Margin Rates & Global Access",
+            "Trader Workstation (TWS) Pro Trading Engine",
+            "Fractional Shares & Smart Order Routing"
         )
     ),
     BrokerReferralItem(
-        id = "angelone",
-        name = "E-Trade",
-        logoDomain = "angelone.in",
-        tagline = "Smart Recommendations & Full Service Broking",
-        primaryColor = Color(0xFF0052CC),
-        referralUrl = "https://angelone.in/open-demat-account",
+        id = "webull",
+        name = "Webull",
+        logoDomain = "webull.com",
+        tagline = "Advanced Mobile & Desktop Technical Analysis",
+        primaryColor = Color(0xFF1E88E5),
+        referralUrl = "https://www.webull.com",
         features = listOf(
-            "Zero brokerage for first 30 days",
-            "ARQ Prime AI advisory & research calls",
-            "Instant margin funding & stock pledging"
-        )
-    ),
-    BrokerReferralItem(
-        id = "icicidirect",
-        name = "Interactive Brokers",
-        logoDomain = "icicidirect.com",
-        tagline = "Trusted 3-in-1 Banking & Trading Account",
-        primaryColor = Color(0xFFF37023),
-        referralUrl = "https://secure.icicidirect.com/customer/account/openaccount",
-        features = listOf(
-            "3-in-1 Account integrating Banking & Demat",
-            "Instant payouts & pay-later facility",
-            "Comprehensive fundamental research reports"
+            "Extended Hours US Market Trading (4 AM - 8 PM ET)",
+            "Full Level 2 Market Depth Data (Nasdaq TotalView)",
+            "Zero Commission US Stock & Option Trades"
         )
     )
 )
@@ -1104,7 +1101,7 @@ fun BrokerAccountsTabContent(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = "OPEN DEMAT & TRADING ACCOUNT",
+                            text = "OPEN US BROKERAGE ACCOUNT",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
                             color = Color(0xFF38BDF8),
@@ -1112,13 +1109,13 @@ fun BrokerAccountsTabContent(
                         )
                     }
                     Text(
-                        text = "Top Brokerage Houses",
+                        text = "Top US Brokerage Houses",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
                     Text(
-                        text = "Choose a broker below to open a free Demat account with exclusive benefits, ultra-low brokerage, and fast trading APIs.",
+                        text = "Choose a US broker below to open an account with $0 commissions, fractional share trading, and advanced trading platforms.",
                         fontSize = 12.sp,
                         color = Color(0xFF94A3B8),
                         lineHeight = 16.sp

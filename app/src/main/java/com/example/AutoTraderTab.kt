@@ -107,11 +107,7 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                    Row(
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -123,7 +119,8 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                             val isSel = subTab == key
                             Surface(
                                 onClick = { subTab = key },
-                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp),
                                 color = if (isSel) Color(0xFFEDE9FE) else Color(0xFFF8FAFC),
                                 border = BorderStroke(
                                     1.dp,
@@ -131,9 +128,9 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                                 )
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                    modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    horizontalArrangement = Arrangement.Center
                                 ) {
                                     Icon(
                                         imageVector = icon,
@@ -141,27 +138,48 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                                         modifier = Modifier.size(11.dp),
                                         tint = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B)
                                     )
+                                    Spacer(modifier = Modifier.width(3.dp))
                                     Text(
                                         text = label,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B)
+                                        color = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
                         }
-                    }
 
-                    Text(
-                        text = marketTimeText,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2563EB),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 2.dp)
-                    )
-                }
+                        Surface(
+                            modifier = Modifier.weight(1.2f),
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFEFF6FF),
+                            border = BorderStroke(1.dp, Color(0xFFBFDBFE))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Schedule,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(11.dp),
+                                    tint = Color(0xFF2563EB)
+                                )
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text(
+                                    text = marketTimeText,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF1D4ED8),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
             }
         }
         }

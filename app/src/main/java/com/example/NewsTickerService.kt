@@ -41,14 +41,14 @@ object NewsTickerService {
         .build()
 
     val DEFAULT_NEWS = listOf(
-        "S&P 500 surges past 5,000 mark driven by Banking & IT heavyweights rally",
-        "Dow gains 750 points following strong FII inflows of $4,200 Crore",
-        "RBI keeps repo rate steady at 6.50% with optimistic GDP growth outlook",
-        "Microsoft, Google & Amazon report strong Q3 revenue growth in Cloud & AI services",
-        "Apple Inc. announces $20 Billion capex expansion in Green Energy",
-        "Tata Motors reports 18% YoY growth in EV domestic passenger sales",
-        "Vedanta announces Interim Dividend of $20/share with Ex-Date approaching",
-        "US Fed hints at potential rate cut, driving global equity markets higher"
+        "S&P 500 surges past 5,200 mark driven by Big Tech & Nvidia AI rally",
+        "Dow Jones gains 450 points following strong institutional buying on Wall Street",
+        "US Federal Reserve maintains benchmark interest rate with dovish inflation outlook",
+        "Microsoft, Apple & Alphabet report record quarterly cloud and AI revenues",
+        "Nvidia & Semiconductor stocks lead broad tech market rally",
+        "Tesla announces new gigafactory expansion and autonomous driving milestone",
+        "Berkshire Hathaway increases cash reserves to record high amid market volatility",
+        "US Treasury yields ease as inflation metrics align with Fed target"
     )
 
     fun getCategoryImage(category: String, title: String): String {
@@ -89,57 +89,57 @@ object NewsTickerService {
     val SAMPLE_ARTICLES = listOf(
         NewsArticle(
             id = "1",
-            title = "S&P 500 Surges Past 25,000 Mark Driven by Banking & IT Heavyweights Rally",
-            source = "Economic Times",
+            title = "S&P 500 Surges Past 5,200 Mark Driven by Big Tech & Semiconductor AI Rally",
+            source = "The Wall Street Journal",
             timeAgo = "15 mins ago",
             category = "S&P 500 & Dow",
             sentiment = "BULLISH",
-            url = "https://economictimes.indiatimes.com/markets",
+            url = "https://www.wsj.com/news/markets",
             imageUrl = "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?w=400&q=80"
         ),
         NewsArticle(
             id = "2",
-            title = "Dow Gains 750 Points Following Strong FII Inflows of $4,200 Crore in Single Session",
-            source = "Moneycontrol",
+            title = "Dow Jones Gains 450 Points Following Strong Institutional Wall Street Capital Inflows",
+            source = "CNBC",
             timeAgo = "32 mins ago",
             category = "FII / DII",
             sentiment = "BULLISH",
-            url = "https://www.moneycontrol.com/news/business/markets",
+            url = "https://www.cnbc.com/markets",
             imageUrl = "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=400&q=80"
         ),
         NewsArticle(
             id = "3",
-            title = "RBI Keeps Repo Rate Steady at 6.50% with Optimistic FY25 GDP Growth Outlook",
-            source = "CNBC TV18",
+            title = "Federal Reserve Signals Data-Dependent Monetary Stance as Inflation Metrics Moderate",
+            source = "Bloomberg",
             timeAgo = "1 hour ago",
-            category = "S&P 500 & Dow",
+            category = "Global Markets",
             sentiment = "NEUTRAL",
-            url = "https://www.cnbctv18.com",
+            url = "https://www.bloomberg.com/markets",
             imageUrl = "https://images.unsplash.com/photo-1541354329998-f4d9a9f9297f?w=400&q=80"
         ),
         NewsArticle(
             id = "4",
-            title = "Microsoft & Alphabet Lead Tech Rally After Securing Multi-Billion Dollar Cloud & AI Contracts",
-            source = "Mint Markets",
+            title = "Microsoft & Alphabet Lead Tech Rally After Record High Quarterly Cloud & Enterprise AI Earnings",
+            source = "MarketWatch",
             timeAgo = "2 hours ago",
             category = "Corporate & Q3",
             sentiment = "BULLISH",
-            url = "https://www.livemint.com/market",
+            url = "https://www.marketwatch.com",
             imageUrl = "https://images.unsplash.com/photo-1518770660439-4636190af475?w=400&q=80"
         ),
         NewsArticle(
             id = "5",
-            title = "Apple Inc. Board Approves $20 Billion Strategic Green Energy Capex Expansion",
-            source = "Business Standard",
+            title = "Apple Inc. Board Approves $110 Billion Share Buyback Program & Capital Return Strategy",
+            source = "Barron's",
             timeAgo = "3 hours ago",
             category = "Corporate & Q3",
             sentiment = "BULLISH",
-            url = "https://www.business-standard.com",
+            url = "https://www.barrons.com",
             imageUrl = "https://images.unsplash.com/photo-1466611653911-95081537e5b7?w=400&q=80"
         ),
         NewsArticle(
             id = "6",
-            title = "US Fed Signals Dovish Interest Rate Policy as Inflation Cools to Target Range",
+            title = "US Treasury Yields Ease Below 4.2% as Economic Activity Data Confirms Soft Landing",
             source = "Reuters",
             timeAgo = "4 hours ago",
             category = "Global Markets",
@@ -149,42 +149,42 @@ object NewsTickerService {
         ),
         NewsArticle(
             id = "7",
-            title = "Crude Oil Prices Ease Below $78/Barrel, Relieving Input Pressure on US Tech & Energy Stocks",
-            source = "Bloomberg",
+            title = "Crude Oil Futures Ease Relieving Margin Pressures on Airline & Transport Stocks",
+            source = "Yahoo Finance",
             timeAgo = "5 hours ago",
             category = "Global Markets",
             sentiment = "NEUTRAL",
-            url = "https://www.bloomberg.com",
+            url = "https://finance.yahoo.com",
             imageUrl = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&q=80"
         ),
         NewsArticle(
             id = "8",
-            title = "Tata Motors Domestic Passenger EV Sales Jump 18% YoY with High Festival Demand",
-            source = "Financial Express",
+            title = "Tesla Electric Vehicle Delivery Figures Exceed Wall Street Estimates Driven by Global Demand",
+            source = "Investor's Business Daily",
             timeAgo = "6 hours ago",
             category = "Corporate & Q3",
             sentiment = "BULLISH",
-            url = "https://www.financialexpress.com",
+            url = "https://www.investors.com",
             imageUrl = "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&q=80"
         ),
         NewsArticle(
             id = "9",
-            title = "Upcoming Mega IPO Subscriptions Open Next Week: Key Highlights & Anchor Allocations",
-            source = "Zee Business",
+            title = "Tech IPO Pipeline Expands as SEC Filings Reveal High Growth Enterprise Software Prospects",
+            source = "Seeking Alpha",
             timeAgo = "7 hours ago",
             category = "IPO & Earnings",
             sentiment = "NEUTRAL",
-            url = "https://www.zeebiz.com",
+            url = "https://seekingalpha.com",
             imageUrl = "https://images.unsplash.com/photo-1535320903710-d993d3d77d29?w=400&q=80"
         ),
         NewsArticle(
             id = "10",
-            title = "Vedanta Board Declares Interim Dividend of $20 Per Share; Ex-Dividend Date Fixed",
-            source = "NDTV Profit",
+            title = "Nvidia Expands AI Chip Partnerships Across Major US Defense & Healthcare Enterprise Clients",
+            source = "The Motley Fool",
             timeAgo = "8 hours ago",
             category = "Corporate & Q3",
             sentiment = "BULLISH",
-            url = "https://www.ndtvprofit.com",
+            url = "https://www.fool.com",
             imageUrl = "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=400&q=80"
         )
     )
@@ -201,7 +201,7 @@ object NewsTickerService {
     suspend fun fetchNewsForQuery(query: String): List<NewsArticle> = withContext(Dispatchers.IO) {
         try {
             val encoded = java.net.URLEncoder.encode(query, "UTF-8")
-            val url = "https://news.google.com/rss/search?q=$encoded+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
+            val url = "https://news.google.com/rss/search?q=$encoded+when:2d&hl=en-US&gl=US&ceid=US:en"
             val request = Request.Builder()
                 .url(url)
                 .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
@@ -218,15 +218,15 @@ object NewsTickerService {
     suspend fun fetchNewsArticles(category: String = "All"): List<NewsArticle> = withContext(Dispatchers.IO) {
         try {
             val queryParam = when (category) {
-                "S&P 500 & Dow" -> "S&P 500+50+Dow+Stock+Market+US"
-                "Corporate & Q3" -> "India+Company+Quarterly+Results+Corporate+Stock+News"
-                "FII / DII" -> "FII+DII+Flows+Stock+Market+US"
-                "Global Markets" -> "US+Fed+Global+Stock+Markets+Crude+Oil"
-                "IPO & Earnings" -> "IPO+Subscription+Allotment+Listing+India"
-                else -> "NYSE+SP500+Dow+Stock+Market+US"
+                "S&P 500 & Dow" -> "S%26P+500+Dow+Jones+Stock+Market+US"
+                "Corporate & Q3" -> "US+Company+Quarterly+Earnings+Corporate+Stock+News"
+                "FII / DII" -> "Wall+Street+Institutional+Investors+Flows+US"
+                "Global Markets" -> "US+Federal+Reserve+Interest+Rates+Wall+Street"
+                "IPO & Earnings" -> "US+Tech+IPOs+Securities+Exchange+Commission+SEC"
+                else -> "NYSE+SP500+Dow+Jones+Wall+Street+Stock+Market"
             }
 
-            val url = "https://news.google.com/rss/search?q=$queryParam+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
+            val url = "https://news.google.com/rss/search?q=$queryParam+when:2d&hl=en-US&gl=US&ceid=US:en"
             val request = Request.Builder()
                 .url(url)
                 .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
