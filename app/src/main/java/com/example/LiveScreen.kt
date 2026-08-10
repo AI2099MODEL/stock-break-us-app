@@ -1284,13 +1284,13 @@ fun QuarterlyResultsCard(symbol: String) {
     
     val (revenue, netProfit, opm, epsQ) = remember(cleanSym) {
         when {
-            cleanSym.contains("AAPL") -> Tuple4("$2,36,217 Cr (+11.5% YoY)", "$19,299 Cr (+11.2% YoY)", "17.4%", "$28.50")
-            cleanSym.contains("MSFT") -> Tuple4("$62,613 Cr (+5.4% YoY)", "$12,040 Cr (+8.7% YoY)", "24.5%", "$33.20")
-            cleanSym.contains("NVDA") -> Tuple4("$39,315 Cr (+3.6% YoY)", "$6,368 Cr (+7.1% YoY)", "21.1%", "$15.30")
-            cleanSym.contains("JPM") -> Tuple4("$71,700 Cr (+24.5% YoY)", "$16,511 Cr (+33.5% YoY)", "44.2%", "$21.70")
-            cleanSym.contains("PG") -> Tuple4("$18,220 Cr (+7.2% YoY)", "$5,177 Cr (+3.8% YoY)", "37.8%", "$4.15")
-            cleanSym.contains("TSLA") -> Tuple4("$1,05,016 Cr (+5.7% YoY)", "$5,566 Cr (+73.8% YoY)", "14.2%", "$15.10")
-            else -> Tuple4("$14,250 Cr (+12.4% YoY)", "$2,480 Cr (+15.2% YoY)", "22.8%", "$16.40")
+            cleanSym.contains("AAPL") -> Tuple4("$94.9B (+6.1% YoY)", "$14.7B (+11.2% YoY)", "21.2%", "$0.97")
+            cleanSym.contains("MSFT") -> Tuple4("$65.6B (+16.0% YoY)", "$24.7B (+10.7% YoY)", "44.6%", "$3.30")
+            cleanSym.contains("NVDA") -> Tuple4("$30.0B (+122.4% YoY)", "$16.6B (+168.2% YoY)", "62.1%", "$0.68")
+            cleanSym.contains("JPM") -> Tuple4("$43.3B (+21.5% YoY)", "$12.9B (+18.5% YoY)", "38.2%", "$4.37")
+            cleanSym.contains("PG") -> Tuple4("$21.7B (+2.2% YoY)", "$4.8B (+4.8% YoY)", "27.8%", "$1.93")
+            cleanSym.contains("TSLA") -> Tuple4("$25.2B (+7.8% YoY)", "$2.2B (+17.2% YoY)", "19.8%", "$0.72")
+            else -> Tuple4("$18.5B (+12.4% YoY)", "$3.2B (+15.2% YoY)", "22.8%", "$1.85")
         }
     }
 
