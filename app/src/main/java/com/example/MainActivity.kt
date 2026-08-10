@@ -2032,17 +2032,26 @@ fun DashboardScreen(modifier: Modifier = Modifier, onSymbolSelected: (String) ->
                     scanResults.map { item ->
                         async {
                             try {
-                                val res = YahooRetrofit.service.getChart(item.ticker, "1d", "1m")
-                                val chartResult = res.chart?.result?.firstOrNull()
-                                val meta = chartResult?.meta
-                                val livePrice = meta?.regularMarketPrice ?: item.price
-                                val dayOpen = meta?.regularMarketDayOpen ?: chartResult?.indicators?.quote?.firstOrNull()?.open?.filterNotNull()?.firstOrNull() ?: item.openPrice ?: livePrice
-                                val rawPrevClose = meta?.effectivePreviousClose ?: meta?.chartPreviousClose ?: meta?.regularMarketPreviousClose ?: meta?.previousClose ?: item.previousClose
-                                val prevClose = if (rawPrevClose != null && rawPrevClose > 0) rawPrevClose else item.previousClose ?: livePrice
-                                val change = livePrice - prevClose
-                                val changePercent = if (prevClose > 0) ((livePrice - prevClose) / prevClose) * 100.0 else item.changePercent
+                                val finnhubQuote = FinnhubRetrofit.fetchFastQuote(item.ticker)
+                                val livePrice = finnhubQuote?.currentPrice ?: item.price
+                                val rawPrevClose = finnhubQuote?.previousClose ?: item.previousClose
+                                
+                                val (finalLivePrice, dayOpen, prevClose) = if (finnhubQuote?.currentPrice != null && finnhubQuote.currentPrice > 0) {
+                                    Triple(finnhubQuote.currentPrice, finnhubQuote.openPrice ?: livePrice, rawPrevClose ?: livePrice)
+                                } else {
+                                    val res = YahooRetrofit.service.getChart(item.ticker, "1d", "1m")
+                                    val chartResult = res.chart?.result?.firstOrNull()
+                                    val meta = chartResult?.meta
+                                    val fetchedPrice = meta?.regularMarketPrice ?: item.price
+                                    val fetchedOpen = meta?.regularMarketDayOpen ?: chartResult?.indicators?.quote?.firstOrNull()?.open?.filterNotNull()?.firstOrNull() ?: item.openPrice ?: fetchedPrice
+                                    val fetchedPrevClose = meta?.effectivePreviousClose ?: meta?.chartPreviousClose ?: meta?.regularMarketPreviousClose ?: meta?.previousClose ?: item.previousClose ?: fetchedPrice
+                                    Triple(fetchedPrice, fetchedOpen, fetchedPrevClose)
+                                }
+                                
+                                val change = finalLivePrice - prevClose
+                                val changePercent = if (prevClose > 0) ((finalLivePrice - prevClose) / prevClose) * 100.0 else item.changePercent
                                 item.copy(
-                                    price = livePrice,
+                                    price = finalLivePrice,
                                     openPrice = dayOpen,
                                     previousClose = prevClose,
                                     change = change,

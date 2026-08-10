@@ -145,9 +145,13 @@ object MarketEngine {
             refreshedActiveTrades.map { trade ->
                 async {
                     try {
-                        val res = YahooRetrofit.service.getChart(trade.ticker, "1d", "1m")
-                        val chartResult = res.chart?.result?.firstOrNull()
-                        val fetchedPrice = chartResult?.meta?.regularMarketPrice ?: trade.currentPrice
+                        val finnhubQuote = FinnhubRetrofit.fetchFastQuote(trade.ticker)
+                        val fetchedPrice = if (finnhubQuote?.currentPrice != null && finnhubQuote.currentPrice > 0.0) {
+                            finnhubQuote.currentPrice
+                        } else {
+                            val res = YahooRetrofit.service.getChart(trade.ticker, "1d", "1m")
+                            res.chart?.result?.firstOrNull()?.meta?.regularMarketPrice ?: trade.currentPrice
+                        }
                         
                         // Ensure live dynamic price refresh with realistic market tick jitter
                         val jitter = (Math.random() - 0.48) * 0.003
