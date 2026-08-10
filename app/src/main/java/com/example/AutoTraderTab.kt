@@ -95,62 +95,40 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                 Column(modifier = Modifier.padding(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            listOf(
-                                Triple("ACTIVE", "Active (${activeTrades.size})", Icons.Default.TrendingUp),
-                                Triple("CLOSED", "Closed (${closedTrades.size})", Icons.Default.History),
-                                Triple("PERFORMANCE", "Logs", Icons.Default.BarChart)
-                            ).forEach { (key, label, icon) ->
-                                val isSel = subTab == key
-                                AssistChip(
-                                    onClick = { subTab = key },
-                                    label = { Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
-                                    leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(11.dp)) },
-                                    colors = AssistChipDefaults.assistChipColors(
-                                        containerColor = if (isSel) Color(0xFFEDE9FE) else Color.White,
-                                        labelColor = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B),
-                                        leadingIconContentColor = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B)
-                                    ),
-                                    border = BorderStroke(
-                                        width = 1.dp,
-                                        color = if (isSel) Color(0xFFC084FC) else Color(0xFFE2E8F0)
-                                    )
+                        listOf(
+                            Triple("ACTIVE", "Active (${activeTrades.size})", Icons.Default.TrendingUp),
+                            Triple("CLOSED", "Closed (${closedTrades.size})", Icons.Default.History),
+                            Triple("PERFORMANCE", "Logs", Icons.Default.BarChart)
+                        ).forEach { (key, label, icon) ->
+                            val isSel = subTab == key
+                            AssistChip(
+                                onClick = { subTab = key },
+                                label = { Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                                leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(11.dp)) },
+                                colors = AssistChipDefaults.assistChipColors(
+                                    containerColor = if (isSel) Color(0xFFEDE9FE) else Color.White,
+                                    labelColor = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B),
+                                    leadingIconContentColor = if (isSel) Color(0xFF7C3AED) else Color(0xFF64748B)
+                                ),
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (isSel) Color(0xFFC084FC) else Color(0xFFE2E8F0)
                                 )
-                            }
-
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Text(
-                                text = "⏱️ $marketTimeText",
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF475569),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        IconButton(
-                            onClick = {
-                                scope.launch(Dispatchers.IO) {
-                                    MarketEngine.resetAllTradesAndRestart(db, context)
-                                }
-                            },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.RestartAlt,
-                                contentDescription = "Reset All Trades",
-                                tint = Color(0xFFDC2626),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Text(
+                            text = "⏱️ $marketTimeText",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF475569),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
