@@ -43,6 +43,7 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
     val isPaused by MarketEngine.isPausedForUserConfirmation.collectAsState()
     val promptMessage by MarketEngine.confirmationPromptMessage.collectAsState()
 
+    var marketTimeText by remember { mutableStateOf(getMarketCloseCountdownText()) }
 
     LaunchedEffect(Unit) {
         // Automatically reset trades and restart engine as requested
@@ -50,6 +51,7 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
             MarketEngine.resetAllTradesAndRestart(db, context)
         }
         while (isActive) {
+            marketTimeText = getMarketCloseCountdownText()
             try {
                 withContext(Dispatchers.IO) {
                     MarketEngine.runEngineCycle(context)
@@ -57,7 +59,7 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
             } catch (e: Exception) {
                 e.printStackTrace()
             }
-            delay(15000) // Keep updating active trade prices every 15 seconds
+            delay(1000) // Update countdown timer every second and engine prices
         }
     }
 
@@ -97,7 +99,7 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
                         ) {
@@ -109,7 +111,7 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                                 val isSel = subTab == key
                                 AssistChip(
                                     onClick = { subTab = key },
-                                    label = { Text(label, fontSize = 10.5.sp, fontWeight = FontWeight.Bold) },
+                                    label = { Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
                                     leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(11.dp)) },
                                     colors = AssistChipDefaults.assistChipColors(
                                         containerColor = if (isSel) Color(0xFFEDE9FE) else Color.White,
@@ -122,6 +124,16 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                                     )
                                 )
                             }
+
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text(
+                                text = "⏱️ $marketTimeText",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF475569),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
                         IconButton(
@@ -717,5 +729,34 @@ fun PerformanceLogCardItem(log: ProfitLog) {
                 )
             }
         }
+    }
+}
+
+fun getMarketCloseCountdownText(): String {
+    val cal = Calendar.getInstance(TimeZone.getTimeZone("America/New_York"))
+    val currentMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+    val currentSecs = cal.get(Calendar.SECOND)
+    val openMinutes = 9 * 60 + 30 // 09:30 EST
+    val closeMinutes = 16 * 60    // 16:00 EST (4:00 PM EST)
+
+    val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
+    val isWeekend = dayOfWeek == Calendar.SATURDAY || dayOfWeek == Calendar.SUNDAY
+
+    return if (isWeekend) {
+        "Closed (Weekend)"
+    } else if (currentMinutes < openMinutes) {
+        val totalSecsLeft = (openMinutes - currentMinutes) * 60 - currentSecs
+        if (totalSecsLeft <= 0) return "Opening..."
+        val hrs = totalSecsLeft / 3600
+        val mins = (totalSecsLeft % 3600) / 60
+        if (hrs > 0) "${hrs}h ${mins}m to open" else "${mins}m to open"
+    } else if (currentMinutes >= closeMinutes) {
+        "Closed"
+    } else {
+        val totalSecsLeft = (closeMinutes - currentMinutes) * 60 - currentSecs
+        if (totalSecsLeft <= 0) return "Closing..."
+        val hrs = totalSecsLeft / 3600
+        val mins = (totalSecsLeft % 3600) / 60
+        if (hrs > 0) "${hrs}h ${mins}m left" else "${mins}m left"
     }
 }
