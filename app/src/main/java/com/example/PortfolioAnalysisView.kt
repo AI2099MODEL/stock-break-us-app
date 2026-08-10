@@ -352,21 +352,12 @@ fun PortfolioAnalysisView(modifier: Modifier = Modifier) {
             shape = RoundedCornerShape(10.dp),
             border = BorderStroke(1.dp, Color(0xFFE2E8F0))
         ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_usa_menu_bg),
-                    contentDescription = null,
-                    modifier = Modifier.matchParentSize(),
-                    contentScale = ContentScale.FillBounds,
-                    alpha = 0.50f
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 // My Portfolio button
                 val isPortfolioSelected = activeSubTab == "PORTFOLIO"
                 Surface(
@@ -428,7 +419,6 @@ fun PortfolioAnalysisView(modifier: Modifier = Modifier) {
                 }
             }
         }
-    }
 
         // Auto-refresh Paused Indicator Banner
         if (isAutoRefreshPaused) {

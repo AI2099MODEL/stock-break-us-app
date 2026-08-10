@@ -526,11 +526,26 @@ fun AppTopNavigation(currentScreen: Screen, onScreenSelected: (Screen) -> Unit) 
                 .fillMaxWidth()
                 .height(56.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                AsyncImage(
+                    model = "https://images.unsplash.com/photo-1534430480872-3498386e7856?q=80&w=2000&auto=format&fit=crop",
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.20f
+                )
+                Image(
+                    painter = painterResource(id = R.drawable.ic_usa_menu_bg),
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.FillBounds,
+                    alpha = 0.35f
+                )
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                 val navItems = listOf(
                     Triple(Screen.HOME, Icons.Default.Home, "Breakouts"),
                     Triple(Screen.DIVIDENDS, Icons.Default.AttachMoney, "Dividends"),
@@ -624,6 +639,7 @@ fun AppTopNavigation(currentScreen: Screen, onScreenSelected: (Screen) -> Unit) 
             }
         }
     }
+}
 }
 }
 
@@ -1982,13 +1998,20 @@ fun DashboardScreen(modifier: Modifier = Modifier, onSymbolSelected: (String) ->
             border = BorderStroke(1.dp, Color(0xFFE2E8F0))
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
-                // Light USA background illustration
+                // High Quality Light 4K USA Wall Street Stock Photo Background
+                AsyncImage(
+                    model = "https://images.unsplash.com/photo-1508433957232-3107f5fd5995?q=80&w=2000&auto=format&fit=crop",
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.22f
+                )
                 Image(
                     painter = painterResource(id = R.drawable.ic_usa_menu_bg),
                     contentDescription = null,
                     modifier = Modifier.matchParentSize(),
                     contentScale = ContentScale.FillBounds,
-                    alpha = 0.50f
+                    alpha = 0.35f
                 )
 
                 Row(

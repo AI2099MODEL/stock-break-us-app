@@ -95,22 +95,13 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                 shape = RoundedCornerShape(10.dp),
                 border = BorderStroke(1.dp, Color(0xFFE2E8F0))
             ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_usa_menu_bg),
-                        contentDescription = null,
-                        modifier = Modifier.matchParentSize(),
-                        contentScale = ContentScale.FillBounds,
-                        alpha = 0.50f
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                         listOf(
                             Triple("ACTIVE", "Active (${activeTrades.size})", Icons.Default.TrendingUp),
                             Triple("CLOSED", "Closed (${closedTrades.size})", Icons.Default.History),
@@ -181,7 +172,6 @@ fun AutoTraderTabContent(modifier: Modifier = Modifier) {
                         }
                     }
             }
-        }
         }
 
         // Tab Specific Contents
